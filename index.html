@@ -514,6 +514,60 @@ button.link { background: none; border: 0; padding: 0; color: var(--action); fon
 .cmp-r.her i { background: linear-gradient(90deg, #f5f0e6 var(--w), #2c2c2e var(--w)); }
 .cmp-r b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 
+/* ---------- FAABTRACK : ouverture ---------- */
+.intro { position: fixed; inset: 0; z-index: 200; background: radial-gradient(120% 80% at 50% 40%, #17140d 0%, #000 62%); display: grid; place-items: center; overflow: hidden; transition: opacity .5s ease; }
+.intro.out { opacity: 0; pointer-events: none; }
+.intro .i-src { position: absolute; top: 34%; left: 0; right: 0; display: grid; gap: 6px; justify-items: center; font-size: clamp(30px, 9vw, 44px); font-weight: 800; letter-spacing: 6px; color: #fff; }
+.intro .i-line span { display: inline-block; opacity: 0; transition: color .35s ease, text-shadow .35s ease; }
+.intro span.gold { color: var(--curve); text-shadow: 0 0 24px rgba(205,187,142,.45); }
+.intro .i-word { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); text-align: center; font-size: clamp(34px, 11vw, 54px); font-weight: 800; letter-spacing: 7px; color: #fff; }
+.intro .i-word span { display: inline-block; }
+.intro .i-slogan { position: absolute; top: calc(50% + 46px); left: 0; right: 0; text-align: center; font-size: 13px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); opacity: 0; }
+.intro .i-slogan b { color: var(--curve); font-weight: 700; } .intro .i-slogan i { font-style: normal; margin: 0 8px; color: var(--faint); }
+.intro.formed .i-word::after { content: ''; position: absolute; left: 50%; bottom: -14px; width: 0; height: 2px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, var(--curve), transparent); animation: faabline .9s .15s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes faabline { to { width: min(70%, 300px); } }
+.intro.static .i-src { display: none; } .intro.static .i-word span { opacity: 1 !important; } .intro.static .i-word span:nth-child(-n+4) { color: var(--curve); } .intro.static .i-slogan { opacity: 1; }
+
+/* ---------- Séance en direct ---------- */
+.startpair { display: grid; gap: 10px; }
+.startpair .btn.start { min-width: 0; }
+.startpair .btn.start { padding: 0 14px; font-size: 16px; gap: 8px; }
+.startpair .btn.start span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.livebar { position: sticky; top: calc(64px + var(--safe-t)); z-index: 3; display: flex; align-items: center; gap: 10px; margin: 10px 0 14px; padding: 10px 12px 10px 14px; border-radius: 16px; background: linear-gradient(135deg, rgba(205,187,142,.16), rgba(205,187,142,.05)); border: 1px solid rgba(205,187,142,.28); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.livebar .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(63,191,127,.6); animation: livepulse 1.6s infinite; }
+@keyframes livepulse { 70% { box-shadow: 0 0 0 9px rgba(63,191,127,0); } 100% { box-shadow: 0 0 0 0 rgba(63,191,127,0); } }
+.livebar .lt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 14px; }
+.livebar .livechrono { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--curve); letter-spacing: .5px; }
+.restchip { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0 56px; padding: 5px 11px; border-radius: 999px; background: rgba(205,187,142,.1); color: var(--link); font-size: 13px; font-weight: 600; }
+.restbar { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--safe-b)); width: min(94%, 420px); display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: 22px; background: rgba(28,28,30,.92); border: 1px solid rgba(205,187,142,.3); box-shadow: 0 18px 50px rgba(0,0,0,.6); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); overflow: hidden; }
+.restbar > i { position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--p) * 100%); background: var(--curve); transition: width .25s linear; }
+.restbar .rl { flex: 1; display: grid; min-width: 0; } .restbar small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.restbar b { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.restbar button { min-width: 48px; min-height: 44px; border-radius: 14px; background: #2c2c2e; color: var(--text); font-weight: 600; font-size: 15px; }
+.restbar button.solid { background: var(--action); color: var(--on-action); padding: 0 14px; }
+table.sets tr[id^="row-"] { transition: transform .18s ease, background .18s ease; }
+table.sets tr.swiping { background: rgba(255,116,109,.18); }
+.swipe-hint { margin-top: 10px; }
+.toast.undo { display: flex; align-items: center; gap: 16px; }
+.toast.undo button { color: var(--curve); font-weight: 700; }
+.reorder { list-style: none; margin: 0; padding: 0; }
+.reorder li { display: grid; grid-template-columns: 40px minmax(0,1fr) 44px 44px; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.reorder li span:not(.thumb) { overflow-wrap: anywhere; }
+.reorder button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--surface); color: var(--text); }
+.reorder button:disabled { opacity: .3; }
+
+/* ---------- Finitions premium ---------- */
+.wordmark { background: linear-gradient(100deg, #efe3c2, var(--curve) 45%, var(--gold-deep)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.card, .block, .grouped { position: relative; }
+.card { border: 1px solid rgba(255,255,255,.04); background: linear-gradient(180deg, #1f1f21, var(--surface)); }
+.btn.primary, .pill.solid { background: linear-gradient(145deg, #e6d8b2, var(--action) 50%, #b89a5c); }
+.block-head { grid-template-columns: 56px minmax(0, 1fr) 44px; }
+.block-head .thumb { --s: 56px !important; border-radius: 16px; box-shadow: 0 0 0 1px rgba(205,187,142,.22); }
+h1 span, .big { letter-spacing: -.4px; }
+.okbtn.done { color: var(--curve); }
+.thumb.fig { background: none; border-radius: 50%; } .thumb.fig svg { width: 100%; height: 100%; }
+.visual-fig { width: min(62vw, 240px); margin: 6px auto 4px; } .visual-fig svg { width: 100%; height: auto; display: block; }
+
 </style>
 </head>
 <body>
@@ -1008,6 +1062,91 @@ root.Art = { figure, thumb, plate, ic, eqThumb, BACK_SET, LOWER_SET };
 
 </script>
 <script>
+/* FAABTRACK — illustrations d’exercices dessinées pour l’appli (style propre : personnage clair,
+   matériel gris, muscle travaillé en doré). Une pose = articulations dans un carré 100×100. */
+'use strict';
+window.FIG = (() => {
+  const C = { bg: '#17171a', ring: 'rgba(205,187,142,.35)', body: '#d9d3c4', far: '#8f8a7f', eq: '#55555c', eq2: '#3a3a40', gold: '#cdbb8e', glow: 'rgba(205,187,142,.55)' };
+  const W = { torso: 15, ua: 7.5, fa: 6.5, th: 10, sh: 7.5, neck: 6 };
+  const ln = (a, b, w, c, extra = '') => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+  const mid = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const mir = p => [100 - p[0], p[1]];
+  /* Membres d’un côté : épaule, coude, poignet, hanche, genou, cheville. */
+  function limbs(j, c) {
+    return ln(j.hip, j.kn, W.th, c) + ln(j.kn, j.an, W.sh, c) + ln(j.sh, j.el, W.ua, c) + ln(j.el, j.wr, W.fa, c);
+  }
+  function hilite(j, list, front) {
+    const g = C.gold, f = 'filter="url(#glow)"'; let s = '';
+    for (const m of list) {
+      if (m === 'triceps' || m === 'biceps') s += ln(mid(j.sh, j.el, .18), mid(j.sh, j.el, .85), W.ua - 1.2, g, f);
+      if (m === 'forearms') s += ln(mid(j.el, j.wr, .1), mid(j.el, j.wr, .7), W.fa - 1, g, f);
+      if (m === 'quads' || m === 'hams') s += ln(mid(j.hip, j.kn, .15), mid(j.hip, j.kn, .85), W.th - 2, g, f);
+      if (m === 'calves') s += ln(mid(j.kn, j.an, .15), mid(j.kn, j.an, .6), W.sh - 1.5, g, f);
+      if (m === 'delts') s += `<circle cx="${j.sh[0]}" cy="${j.sh[1]}" r="4.6" fill="${g}" ${f}/>`;
+      if (m === 'chest') s += front ? `<path d="M${j.sh[0] + 3} ${j.sh[1] + 2} Q50 ${j.sh[1] + 1} ${100 - j.sh[0] - 3} ${j.sh[1] + 2} L${100 - j.sh[0] - 4} ${j.sh[1] + 9} Q50 ${j.sh[1] + 12} ${j.sh[0] + 4} ${j.sh[1] + 9}Z" fill="${g}" ${f}/>` : ln(mid(j.sh, j.hip, .12), mid(j.sh, j.hip, .42), 8, g, f + ` transform="translate(${j.chest || 3} 0)"`);
+      if (m === 'abs') s += front ? `<rect x="45" y="${mid(j.sh, j.hip, .45)[1]}" width="10" height="${(j.hip[1] - j.sh[1]) * .42}" rx="3" fill="${g}" ${f}/>` : ln(mid(j.sh, j.hip, .5), mid(j.sh, j.hip, .9), 7, g, f + ` transform="translate(${j.chest || 3} 0)"`);
+      if (m === 'lats') s += front ? `<path d="M${j.sh[0] + 2} ${j.sh[1] + 4} L${j.hip[0] + 3} ${j.hip[1] - 9} L${j.hip[0] + 6} ${j.hip[1] - 9} L${j.sh[0] + 9} ${j.sh[1] + 6}Z M${100 - j.sh[0] - 2} ${j.sh[1] + 4} L${100 - j.hip[0] - 3} ${j.hip[1] - 9} L${100 - j.hip[0] - 6} ${j.hip[1] - 9} L${100 - j.sh[0] - 9} ${j.sh[1] + 6}Z" fill="${g}" ${f}/>` : ln(mid(j.sh, j.hip, .15), mid(j.sh, j.hip, .6), 8, g, f + ` transform="translate(${-(j.chest || 3)} 0)"`);
+      if (m === 'glutes') s += `<circle cx="${j.hip[0] - (j.chest || 3)}" cy="${j.hip[1]}" r="5.5" fill="${g}" ${f}/>`;
+      if (m === 'traps') s += ln([j.head[0] - 3, j.sh[1] - 3], [j.head[0] + 3, j.sh[1] - 3], 5, g, f);
+    }
+    return s;
+  }
+  function draw(p) {
+    const j = p.j, front = p.view === 'front';
+    let s = `<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><clipPath id="disc"><circle cx="50" cy="50" r="47.5"/></clipPath></defs>`;
+    s += `<circle cx="50" cy="50" r="49" fill="${C.bg}"/><circle cx="50" cy="50" r="48.5" fill="none" stroke="${C.ring}" stroke-width="1"/>`;
+    s += `<g clip-path="url(#disc)">`;
+    s += (p.back || '');
+    if (front) {
+      const m2 = Object.fromEntries(Object.entries(j).map(([k, v]) => [k, mir(v)]));
+      s += limbs(m2, C.body) + ln(j.sh, m2.sh, 6, C.body) + `<path d="M${j.sh[0]} ${j.sh[1]} L${m2.sh[0]} ${m2.sh[1]} L${m2.hip[0]} ${m2.hip[1]} L${j.hip[0]} ${j.hip[1]}Z" fill="${C.body}" stroke="${C.body}" stroke-width="6" stroke-linejoin="round"/>` + limbs(j, C.body);
+      s += ln([50, j.sh[1]], [50, j.head[1] + 4], W.neck, C.body) + `<circle cx="50" cy="${j.head[1]}" r="6.3" fill="${C.body}"/>`;
+      s += hilite(j, p.hi, true) + hilite(m2, p.hi.filter(m => !['chest', 'abs', 'lats', 'traps'].includes(m)), true);
+    } else {
+      const far = p.far || j;
+      s += limbs(far, C.far);
+      s += ln(j.sh, j.hip, W.torso, C.body) + ln(j.sh, j.head, W.neck, C.body) + `<circle cx="${j.head[0]}" cy="${j.head[1]}" r="6.3" fill="${C.body}"/>`;
+      s += limbs(j, C.body) + hilite(j, p.hi, false);
+    }
+    s += (p.front || '') + '</g>';
+    return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img">${s}</svg>`;
+  }
+  const r = (x, y, w, h, c = C.eq, rx = 2) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${c}"/>`;
+  const l = (a, b, w = 2.5, c = C.eq) => ln(a, b, w, c);
+  /* Poses (clé = nom de l’exercice dans le catalogue). */
+  const P = {
+    rope_pushdown: { hi: ['triceps'], back: r(74, 4, 7, 94, C.eq2) + `<circle cx="74" cy="12" r="3.5" fill="${C.eq}"/>` + l([72, 12], [61, 56], 1.4, '#9a958a'),
+      j: { head: [46, 17], sh: [46, 28], el: [49, 45], wr: [60, 57], hip: [45, 59], kn: [46, 77], an: [46, 95] }, far: { head: [46, 17], sh: [44, 28], el: [47, 45], wr: [58, 57], hip: [43, 59], kn: [40, 77], an: [38, 95] } },
+    incline_smith: { hi: ['chest', 'triceps'], back: l([62, 6], [62, 96], 3, C.eq2) + l([28, 84], [64, 52], 6, C.eq) + l([40, 74], [40, 92], 3) + l([30, 74], [52, 74], 6, C.eq),
+      front: l([46, 21], [78, 21], 3.2, '#9a958a') + r(44, 17, 4, 8, C.eq) + r(76, 17, 4, 8, C.eq),
+      j: { head: [62, 44], sh: [57, 54], el: [53, 40], wr: [61, 22], hip: [37, 70], kn: [50, 74], an: [48, 92], chest: -3 }, far: { sh: [57, 54], el: [55, 40], wr: [63, 22], hip: [37, 70], kn: [46, 76], an: [43, 93] } },
+    chest_press: { hi: ['chest', 'triceps'], back: r(26, 22, 7, 48, C.eq) + r(30, 64, 26, 6, C.eq) + l([42, 70], [42, 94], 3) + r(70, 10, 6, 84, C.eq2) + l([73, 36], [64, 40], 3),
+      front: r(61, 35, 4, 11, '#9a958a', 2),
+      j: { head: [38, 20], sh: [38, 32], el: [50, 42], wr: [63, 40], hip: [37, 64], kn: [56, 66], an: [56, 90] }, far: { sh: [38, 32], el: [48, 43], wr: [61, 41], hip: [37, 64], kn: [53, 68], an: [53, 91] } },
+    pec_deck: { view: 'front', hi: ['chest', 'delts'], back: r(46, 26, 8, 52, C.eq2) + r(10, 22, 6, 26, C.eq) + r(84, 22, 6, 26, C.eq) + r(34, 66, 32, 6, C.eq),
+      j: { head: [50, 18], sh: [39, 31], el: [24, 34], wr: [26, 22], hip: [42, 62], kn: [38, 78], an: [38, 95] } },
+    pull_up: { view: 'front', hi: ['lats', 'biceps'], back: l([4, 9], [96, 9], 3.5, '#9a958a'),
+      j: { head: [50, 24], sh: [39, 35], el: [24, 24], wr: [26, 9], hip: [43, 66], kn: [42, 82], an: [44, 97] } },
+    lateral_raise: { view: 'front', hi: ['delts'], back: r(44, 40, 12, 40, C.eq2) + r(6, 28, 12, 6, C.eq) + r(82, 28, 12, 6, C.eq),
+      j: { head: [50, 18], sh: [39, 31], el: [25, 32], wr: [13, 31], hip: [42, 62], kn: [40, 79], an: [40, 96] } },
+  };
+  /* Exercices du catalogue → pose. */
+  const BY_NAME = {
+    'Triceps Pushdown - Rope Attachment': 'rope_pushdown', 'Single Arm Triceps Pushdown (Cable)': 'rope_pushdown',
+    'Smith Machine Incline Bench Press': 'incline_smith', 'Leverage Chest Press': 'chest_press', 'Butterfly': 'pec_deck',
+    'Pullups': 'pull_up', 'Lateral Raise (Machine)': 'lateral_raise',
+  };
+  const cache = {};
+  return {
+    poses: P, draw,
+    svg: key => (P[key] ? (cache[key] = cache[key] || draw(P[key])) : ''),
+    forName: name => BY_NAME[name] || '',
+    add: (name, key) => { BY_NAME[name] = key; },
+  };
+})();
+
+</script>
+<script>
 /* STINT V3 — état, persistance, navigation par couches, panneaux et outils de rendu. */
 'use strict';
 const C = window.Core, A = window.Art, BASE = window.STINT_BASE, t = C.t, ic = A.ic;
@@ -1076,6 +1215,7 @@ function buildSprite() {
 }
 const muscleThumb = (m, size) => (!m || m === 'other' ? A.thumb(['other'], [], size) : `<span class="thumb" style="--s:${size || 52}px" aria-hidden="true"><svg><use href="#tm-${m.replace(' ', '-')}"/></svg></span>`);
 const thumbFor = (i, size) => (db.photos[i] ? `<span class="thumb" style="--s:${size || 52}px"><img alt="" src="${db.photos[i]}"></span>`
+  : window.FIG && cat[i] && FIG.forName(cat[i][0]) ? `<span class="thumb fig" style="--s:${size || 52}px">${FIG.svg(FIG.forName(cat[i][0]))}</span>`
   : useSrc(i) ? `<span class="thumb photo" style="--s:${size || 52}px"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="${srcUrl(cat[i][4][0])}" data-fallback="${esc(muscleThumb(cat[i][1][0] || 'other', size))}"></span>`
   : muscleThumb(cat[i] ? cat[i][1][0] : 'other', size));
 
@@ -1851,7 +1991,8 @@ SCREENS.exercise = p => {
 function exHeader(i) {
   const x = cat[i];
   const src = i < BASE.length && x[4] && x[4].length && (db.profile.srcPhotos || S.srcPhotos[i]);
-  return `<div class="visual">${db.photos[i] ? `<img alt="${exName(i)}" src="${db.photos[i]}">` : src ? `<div class="visual-photo">${x[4].slice(0, 2).map(pth => `<img alt="${exName(i)}" referrerpolicy="no-referrer" src="${srcUrl(pth)}" data-fallback="${esc(A.plate(x[1], x[2]))}">`).join('')}</div>` : A.plate(x[1], x[2])}</div>
+  return `<div class="visual">${db.photos[i] ? `<img alt="${exName(i)}" src="${db.photos[i]}">` : window.FIG && FIG.forName(x[0]) && !src ? `<div class="visual-fig">${FIG.svg(FIG.forName(x[0]))}</div>` : src ? `<div class="visual-photo">${x[4].slice(0, 2).map(pth => `<img alt="${exName(i)}" referrerpolicy="no-referrer" src="${srcUrl(pth)}" data-fallback="${esc(A.plate(x[1], x[2]))}">`).join('')}</div>` : A.plate(x[1], x[2])}</div>
+    <button class="btn ghost small" style="padding:0" data-a="exMyPhoto" data-x="${i}">${ic('image', 18)}${db.photos[i] ? t('Changer ma photo', 'Change my photo') : t('Ajouter ma photo de cet exercice', 'Add my photo of this exercise')}</button>
     ${!db.photos[i] && !src && i < BASE.length && x[4] && x[4].length ? `<button class="btn ghost small" style="padding:0" data-a="showSrc" data-x="${i}">${ic('image', 18)}${t('Afficher les photos de l’exercice', 'Show exercise photos')}</button>` : ''}
     <h1 class="big" style="margin-top:18px;font-size:24px">${exName(i)}</h1>
     <p class="lead">${t('Principal', 'Primary')} : ${x[1].map(C.group).join(', ') || '—'}${x[2].length ? ` · ${t('Secondaires', 'Secondary')} : ${x[2].map(C.group).join(', ')}` : ''}</p>
@@ -1914,6 +2055,8 @@ A_.addPics = async (v, el) => {
 };
 A_.delPic = x => { draft.pics = (draft.pics || []).filter(id => id !== x); if ((draft._new || []).includes(x)) { draft._new = draft._new.filter(id => id !== x); Media.del(x).catch(() => {}); } else (draft._del = draft._del || []).push(x); repaint(); };
 function discardDraftMedia() { if (draft && draft._new) draft._new.forEach(id => Media.del(id).catch(() => {})); }
+
+A_.exMyPhoto = x => pickImage(d => { db.photos[+x] = d; persist(); refresh(); toast(t('Photo enregistrée pour cet exercice', 'Photo saved for this exercise')); });
 
 </script>
 <script>
@@ -2213,6 +2356,9 @@ load(); buildSprite(); history.replaceState({ d: 0 }, ''); renderRoot();
 const AI_KEY = 'stint-v3-ai', CHAT_KEY = 'stint-v3-chat';
 const AI_URL = 'https://api.anthropic.com/v1/messages';
 const AI_MODELS = [['claude-opus-5-5', 'Claude Opus 5.5'], ['claude-sonnet-5-5', 'Claude Sonnet 5.5'], ['claude-haiku-5-5', 'Claude Haiku 5.5']];
+/* Assistant gratuit (app-free.js) : actif sans clé Claude quand il est disponible. */
+const aiFree = () => !AI.cfg.key && !AI.sample && !!(window.AI_FREE && window.AI_FREE.ready());
+const aiOn = () => !!(AI.cfg.key || AI.sample || aiFree());
 const AI = { cfg: {}, chat: { msgs: [] }, busy: false, err: '', text: '', undo: null, step: '', pics: [], listening: false };
 try { AI.cfg = JSON.parse(localStorage.getItem(AI_KEY) || '{}') || {}; } catch (e) { AI.cfg = {}; }
 try { AI.chat = JSON.parse(localStorage.getItem(CHAT_KEY) || '{"msgs":[]}'); if (!Array.isArray(AI.chat.msgs)) AI.chat = { msgs: [] }; } catch (e) { AI.chat = { msgs: [] }; }
@@ -2386,6 +2532,7 @@ const apiMessages = msgs => Promise.all(msgs.map(async m => (Array.isArray(m.con
 
 /* ---------- Appel de l’API Messages ---------- */
 async function callClaude(messages) {
+  if (aiFree()) return window.AI_FREE.call(messages, systemPrompt(), AI_TOOLS);
   const model = AI.cfg.model || AI_MODELS[0][0], fallback = model !== 'claude-haiku-5-5';
   const headers = { 'content-type': 'application/json', 'x-api-key': AI.cfg.key, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' };
   if (fallback) headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
@@ -2411,7 +2558,7 @@ async function aiSend(text) {
   if (!text) text = t('Analyse cette image.', 'Analyse this image.');
   if (AI.listening) stopListening();
   if (AI.sample) return aiSendSample(text, pics);
-  if (!AI.cfg.key) return push('coachKey');
+  if (!aiOn()) return push('coachKey');
   const last = AI.chat.msgs[AI.chat.msgs.length - 1];
   if (last && last.role === 'assistant') { const open = (last.content || []).filter(b => b.type === 'tool_use'); if (open.length) AI.chat.msgs.push({ role: 'user', content: open.map(b => ({ type: 'tool_result', tool_use_id: b.id, content: 'Interrupted before running.', is_error: true })) }); }
   const snapshot = C.copy(db); let wrote = false;
@@ -2560,8 +2707,8 @@ function coachView(tab) {
   const empty = !AI.chat.msgs.length, model = (AI_MODELS.find(m => m[0] === (AI.cfg.model || AI_MODELS[0][0])) || AI_MODELS[0])[1];
   const menuBtn = `<button class="pill icon" data-a="coachMenu" aria-label="${t('Options de l’assistant', 'Assistant options')}">${ic('more')}</button>`;
   return (tab ? `<main class="page has-foot coach in-tab${AI.pics.length || AI.listening ? ' tall' : ''}"><div class="bar"><h1><span>${t('Assistant', 'Assistant')}</span></h1>${menuBtn}</div>` : navBar(backBtn(), `<span class="coach-title">${ic('sparkle', 18)} ${t('Assistant', 'Assistant')}</span>`, menuBtn, true) + `<main class="page has-foot coach${AI.pics.length || AI.listening ? ' tall' : ''}">`) + `
-    ${!AI.cfg.key && !AI.sample ? `<div class="card coach-hero"><span class="spark">${ic('sparkle', 28)}</span><h3>${t('Ton coach personnel', 'Your personal coach')}</h3><p>${t('Pose tes questions sur l’entraînement et la nutrition, demande un plan alimentaire, ou dis-lui ce que tu as oublié de noter : il l’ajoute à ton journal.', 'Ask about training and nutrition, request a meal plan, or tell it what you forgot to log: it adds it to your journal.')}</p><button class="btn primary" data-a="coachKey">${t('Connecter ma clé API', 'Connect my API key')}</button></div>` : ''}
-    ${empty && (AI.cfg.key || AI.sample) ? `<div class="coach-hero plain"><span class="spark">${ic('sparkle', 28)}</span><h3>${t('Que puis-je faire pour toi ?', 'How can I help?')}</h3><p class="note">${AI.sample ? 'Claude' : esc(model)} · ${t('peut lire et modifier ton journal', 'can read and edit your journal')}</p></div><div class="suggest">${SUGGEST().map((s, k) => `<button data-a="coachSuggest" data-x="${k}">${esc(s)}</button>`).join('')}</div>` : ''}
+    ${!aiOn() ? `<div class="card coach-hero"><span class="spark">${ic('sparkle', 28)}</span><h3>${t('Ton coach personnel', 'Your personal coach')}</h3><p>${t('Pose tes questions sur l’entraînement et la nutrition, demande un plan alimentaire, ou dis-lui ce que tu as oublié de noter : il l’ajoute à ton journal.', 'Ask about training and nutrition, request a meal plan, or tell it what you forgot to log: it adds it to your journal.')}</p>${window.AI_FREE && window.AI_FREE.available() ? `<button class="btn primary" data-a="cloud">${t('Me connecter pour l’assistant gratuit', 'Sign in for the free assistant')}</button><button class="btn ghost" data-a="coachKey">${t('Ou utiliser ma clé Claude', 'Or use my Claude key')}</button>` : `<button class="btn primary" data-a="coachKey">${t('Connecter ma clé API', 'Connect my API key')}</button>`}</div>` : ''}
+    ${empty && aiOn() ? `<div class="coach-hero plain"><span class="spark">${ic('sparkle', 28)}</span><h3>${t('Que puis-je faire pour toi ?', 'How can I help?')}</h3><p class="note">${AI.sample ? 'Claude' : aiFree() ? t('Mistral, gratuit', 'Mistral, free') : esc(model)} · ${t('peut lire et modifier ton journal', 'can read and edit your journal')}</p>${aiFree() ? `<p class="note">${window.AI_FREE.notice()}</p>` : ''}</div><div class="suggest">${SUGGEST().map((s, k) => `<button data-a="coachSuggest" data-x="${k}">${esc(s)}</button>`).join('')}</div>` : ''}
     <div class="chat" aria-live="polite">${bubbleList()}${AI.busy && AI.live ? `<div class="bub ai">${md(AI.live)}</div>` : ''}${AI.busy ? `<div class="bub ai typing"><i></i><i></i><i></i>${AI.step ? `<small>${esc(AI.step)}…</small>` : ''}</div>` : ''}</div>
     ${AI.err ? `<div class="banner warn">${esc(AI.err)}</div>` : ''}
     ${AI.undo && !AI.busy ? `<button class="btn ghost" data-a="coachUndo">${ic('back', 18)} ${t('Annuler les changements de l’assistant', 'Undo the assistant’s changes')}</button>` : ''}
@@ -2618,13 +2765,201 @@ A_.coachUndo = async () => {
 };
 A_.coachMenu = () => menu(t('Assistant', 'Assistant'), [
   [t('Nouvelle conversation', 'New conversation'), 'plus', () => { AI.chat.msgs.forEach(m => Array.isArray(m.content) && m.content.forEach(b => b._pic && b._pic.startsWith('chat-') && Media.del(b._pic).catch(() => {}))); AI.chat = { msgs: [] }; AI.undo = null; AI.err = ''; aiSaveChat(); coachPaint(); }],
-  ...(AI.sample ? [] : AI_MODELS).map(([id, label]) => [(id === (AI.cfg.model || AI_MODELS[0][0]) ? '✓ ' : '') + label + (id === 'claude-opus-5-5' ? t(' · recommandé', ' · recommended') : id === 'claude-haiku-5-5' ? t(' · le plus économique', ' · cheapest') : ''), 'sparkle', () => { AI.cfg.model = id; aiSaveCfg(); coachPaint(); }]),
-  ...(AI.sample ? [] : [[t('Réflexion : ', 'Thinking: ') + ({ low: t('rapide', 'fast'), medium: t('équilibrée', 'balanced'), high: t('approfondie', 'deep') })[AI.cfg.effort || 'medium'], 'pulse', () => { const o = ['low', 'medium', 'high']; AI.cfg.effort = o[(o.indexOf(AI.cfg.effort || 'medium') + 1) % 3]; aiSaveCfg(); toast(t('Réflexion : ', 'Thinking: ') + ({ low: t('rapide', 'fast'), medium: t('équilibrée', 'balanced'), high: t('approfondie', 'deep') })[AI.cfg.effort]); }]]),
+  ...(AI.sample || aiFree() ? [] : AI_MODELS).map(([id, label]) => [(id === (AI.cfg.model || AI_MODELS[0][0]) ? '✓ ' : '') + label + (id === 'claude-opus-5-5' ? t(' · recommandé', ' · recommended') : id === 'claude-haiku-5-5' ? t(' · le plus économique', ' · cheapest') : ''), 'sparkle', () => { AI.cfg.model = id; aiSaveCfg(); coachPaint(); }]),
+  ...(AI.sample || aiFree() ? [] : [[t('Réflexion : ', 'Thinking: ') + ({ low: t('rapide', 'fast'), medium: t('équilibrée', 'balanced'), high: t('approfondie', 'deep') })[AI.cfg.effort || 'medium'], 'pulse', () => { const o = ['low', 'medium', 'high']; AI.cfg.effort = o[(o.indexOf(AI.cfg.effort || 'medium') + 1) % 3]; aiSaveCfg(); toast(t('Réflexion : ', 'Thinking: ') + ({ low: t('rapide', 'fast'), medium: t('équilibrée', 'balanced'), high: t('approfondie', 'deep') })[AI.cfg.effort]); }]]),
   [(AI.cfg.speak ? '✓ ' : '') + t('Lire les réponses à voix haute', 'Read replies aloud'), 'speaker', () => { AI.cfg.speak = !AI.cfg.speak; aiSaveCfg(); if (!AI.cfg.speak) try { speechSynthesis.cancel(); } catch (e) { } }],
   [(AI.cfg.voice ? '✓ ' : '') + t('Mode vocal : envoyer dès que je finis de parler', 'Voice mode: send when I stop talking'), 'mic', () => { AI.cfg.voice = !AI.cfg.voice; if (AI.cfg.voice) AI.cfg.speak = true; aiSaveCfg(); }],
-  ...(AI.sample ? [] : [[t('Clé API', 'API key'), 'gear', () => push('coachKey')]])
+  ...(AI.sample ? [] : [[aiFree() ? t('Utiliser ma clé Claude à la place', 'Use my Claude key instead') : t('Clé API', 'API key'), 'gear', () => push('coachKey')]])
 ]);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target.matches && e.target.matches('textarea[data-in=coachText]') && !e.isComposing && matchMedia('(hover: hover)').matches) { e.preventDefault(); aiSend(AI.text); } });
+
+</script>
+<script>
+/* FAABTRACK — séance en direct : chrono dès qu’on commence, repos réglable, suppression d’une série d’un geste,
+   réorganisation des exercices. La saisie après coup reste possible (« Saisir après coup »). */
+'use strict';
+const mmss = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + x : m + ':' + x; };
+const REST_CHOICES = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
+const restFor = i => { const by = db.profile.restBy || {}; return by[i] != null ? by[i] : db.profile.rest != null ? db.profile.rest : 90; };
+
+/* ---------- Démarrer ---------- */
+A_.liveStart = x => { startDraft(x === undefined || x === '' ? S.sport : +x, false, null, true); if (draft) draft._live = { start: Date.now() }; paint(topL()); };
+const useRoutineBase = A_.useRoutine;
+A_.useRoutine = x => { useRoutineBase(x); if (draft && !isPlan) { draft._live = { start: Date.now() }; paint(topL()); } };
+A_.liveStop = async () => {
+  if (!draft || !draft._live) return;
+  if (await ask(t('Arrêter le chrono ?', 'Stop the timer?'), t('La durée reste celle déjà écoulée. Tu peux la modifier avant d’enregistrer.', 'The duration stays at the time elapsed so far. You can edit it before saving.'), [[t('Continuer', 'Keep going'), ''], [t('Arrêter', 'Stop'), 'danger']]) !== 1) return;
+  const min = Math.round((Date.now() - draft._live.start) / 60000); if (draft.minutes === '' && min >= 1) draft.minutes = min;
+  delete draft._live; restEnd(true); repaint();
+};
+
+/* ---------- Écran de saisie : barre du chrono, repos par exercice, réorganiser ---------- */
+const editorBase = SCREENS.editor;
+SCREENS.editor = (p, L) => {
+  let html = editorBase(p, L); if (!draft) return html;
+  if (draft._live) html = html.replace('<main class="page">', `<main class="page"><div class="livebar"><span class="dot"></span><span class="lt">${t('Séance en cours', 'Workout in progress')}</span><b class="livechrono">${mmss((Date.now() - draft._live.start) / 1000)}</b><button class="pill small" data-a="liveStop">${t('Arrêter', 'Stop')}</button></div>`);
+  if (draft._live) html = html.replace(/<p class="note" style="margin-top:8px">Saisie après la séance\.[^<]*<\/p>|<p class="note" style="margin-top:8px">Logged after training\.[^<]*<\/p>/, '');
+  if (draft.s === 0 && draft.blocks.length > 1) html = html.replace(`<button class="btn mt" data-a="openPicker">`, `<button class="btn mt ghost" data-a="reorder">${ic('list', 18)}${t('Réorganiser les exercices', 'Reorder exercises')}</button><button class="btn mt" data-a="openPicker">`);
+  if (draft.s === 0) html = html.replace(/(<div class="block-head"><button data-a="exInfo" data-x="(\d+)"[\s\S]*?<\/div>)\s*<p class="prevline">/g, (m, head, i) => `${head}<button class="restchip" data-a="restMenu" data-x="${i}">${ic('pulse', 14)}${t('Repos', 'Rest')} ${restFor(+i) ? mmss(restFor(+i)) : t('désactivé', 'off')}</button><p class="prevline">`);
+  if (draft.s === 0 && draft.blocks.some(b => b.sets.length)) html = html.replace(`<button class="btn mt" data-a="openPicker">`, `<p class="note swipe-hint">${t('Glisse une série vers la gauche pour la supprimer.', 'Swipe a set left to delete it.')}</p><button class="btn mt" data-a="openPicker">`);
+  return html;
+};
+/* Les nouvelles séries d’une séance en direct sont à cocher : cocher lance le repos. */
+const addSetBase = A_.addSet;
+A_.addSet = x => { addSetBase(x); if (draft._live) { const arr = draft.blocks[+x].sets; arr[arr.length - 1].todo = true; paint(topL()); } };
+const addToDraftBase = addToDraft;
+addToDraft = ids => { const n = draft.blocks.length; addToDraftBase(ids); if (draft._live) { draft.blocks.slice(n).forEach(b => b.sets.forEach(s => { s.todo = true; })); paint(topL()); } };
+const okSetBase = A_.okSet;
+A_.okSet = x => {
+  const [j] = String(x).split('.').map(Number), s = setOf(x), was = !!(s && s.todo);
+  okSetBase(x);
+  if (draft && draft._live && was && draft.blocks[j]) restStart(restFor(draft.blocks[j].i), exName(draft.blocks[j].i));
+};
+const saveDraftBase = saveDraft;
+saveDraft = async function () {
+  if (draft && draft._live) { const min = Math.round((Date.now() - draft._live.start) / 60000); if (draft.minutes === '' && min >= 5) draft.minutes = min; delete draft._live; restEnd(true); }
+  return saveDraftBase.apply(this, arguments);
+};
+A_.saveDraft = () => saveDraft();
+setInterval(() => { if (draft && draft._live) $$('.livechrono').forEach(el => { el.textContent = mmss((Date.now() - draft._live.start) / 1000); }); }, 1000);
+
+/* ---------- Temps de repos ---------- */
+A_.restMenu = x => {
+  const i = +x, cur = restFor(i);
+  menu(t('Repos après chaque série', 'Rest after each set') + ' · ' + exName(i), [
+    ...REST_CHOICES.map(v => [(v === cur ? '✓ ' : '') + (v ? mmss(v) : t('Pas de repos', 'No rest')), 'pulse', () => { db.profile.restBy = { ...(db.profile.restBy || {}), [i]: v }; persist(); if (draft) paint(topL()); }]),
+    [t('Utiliser ', 'Use ') + (cur ? mmss(cur) : '0:00') + t(' pour tous les exercices', ' for every exercise'), 'check', () => { db.profile.rest = cur; db.profile.restBy = {}; persist(); if (draft) paint(topL()); toast(t('Repos par défaut : ', 'Default rest: ') + mmss(cur)); }],
+    ...(draft && !draft._live ? [] : [[t('Lancer le repos maintenant', 'Start rest now'), 'pulse', () => restStart(cur || 90, exName(i))]])
+  ]);
+};
+const REST = { end: 0, total: 0, h: 0, el: null, label: '' };
+function restStart(sec, label) {
+  if (!sec) return;
+  REST.total = sec; REST.end = Date.now() + sec * 1000; REST.label = label || '';
+  if (!REST.el) { REST.el = document.createElement('div'); REST.el.className = 'restbar'; REST.el.setAttribute('role', 'timer'); document.body.appendChild(REST.el); REST.el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.r; if (k === 'skip') restEnd(true); else { REST.end += +k * 1000; REST.total = Math.max(REST.total + +k, 1); restTick(); } }); }
+  clearInterval(REST.h); REST.h = setInterval(restTick, 250); restTick();
+}
+function restTick() {
+  if (!REST.el) return;
+  const left = (REST.end - Date.now()) / 1000;
+  if (left <= 0) { restEnd(false); return; }
+  REST.el.innerHTML = `<i style="--p:${Math.min(1, 1 - left / REST.total)}"></i><span class="rl"><small>${t('Repos', 'Rest')}${REST.label ? ' · ' + esc(REST.label) : ''}</small><b>${mmss(Math.ceil(left))}</b></span><button data-r="-15" aria-label="${t('Moins 15 secondes', 'Minus 15 seconds')}">−15</button><button data-r="15" aria-label="${t('Plus 15 secondes', 'Plus 15 seconds')}">+15</button><button data-r="skip" class="solid">${t('Passer', 'Skip')}</button>`;
+}
+function restEnd(quiet) {
+  clearInterval(REST.h); REST.h = 0; if (REST.el) { REST.el.remove(); REST.el = null; }
+  if (quiet) return;
+  try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch (e) { }
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(.25, ac.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .5); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .55); } catch (e) { }
+  toast(t('Repos terminé, à toi !', 'Rest over, your turn!'));
+}
+
+/* ---------- Supprimer une série d’un geste ---------- */
+let swipe = null;
+document.addEventListener('touchstart', e => { const tr = e.target.closest && e.target.closest('table.sets tr[id^="row-"]'); if (!tr || e.target.closest('input')) return; const p = e.touches[0]; swipe = { tr, x: p.clientX, y: p.clientY, dx: 0, lock: '' }; }, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!swipe) return; const p = e.touches[0], dx = p.clientX - swipe.x, dy = p.clientY - swipe.y;
+  if (!swipe.lock) swipe.lock = Math.abs(dx) > Math.abs(dy) + 6 ? 'x' : Math.abs(dy) > 8 ? 'y' : '';
+  if (swipe.lock !== 'x') return;
+  swipe.dx = Math.min(0, dx); swipe.tr.style.transform = `translateX(${swipe.dx}px)`; swipe.tr.classList.toggle('swiping', swipe.dx < -70);
+}, { passive: true });
+document.addEventListener('touchend', () => {
+  if (!swipe) return; const s = swipe; swipe = null;
+  if (s.dx < -70) { const [, j, k] = s.tr.id.split('-').map(Number); delSetUndo(j, k); }
+  else { s.tr.style.transform = ''; s.tr.classList.remove('swiping'); }
+});
+function delSetUndo(j, k) {
+  if (!draft || !draft.blocks[j]) return;
+  const removed = draft.blocks[j].sets.splice(k, 1)[0]; S.open = {}; repaint();
+  undoToast(t('Série supprimée', 'Set deleted'), () => { if (draft && draft.blocks[j]) { draft.blocks[j].sets.splice(k, 0, removed); repaint(); } });
+}
+function undoToast(msg, undo) {
+  $$('.toast').forEach(x => x.remove());
+  const el = document.createElement('div'); el.className = 'toast undo'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span>${esc(msg)}</span><button>${t('Annuler', 'Undo')}</button>`;
+  el.querySelector('button').onclick = () => { el.remove(); undo(); };
+  document.body.appendChild(el); setTimeout(() => el.remove(), 4500);
+}
+const delSetBase = A_.delSet;
+A_.delSet = x => { const [j, k] = String(x).split('.').map(Number); delSetUndo(j, k); };
+
+/* ---------- Réorganiser les exercices ---------- */
+A_.reorder = () => openSheet({ render: () => ({ title: t('Ordre des exercices', 'Exercise order'), body: `<ol class="reorder">${draft.blocks.map((b, j) => `<li>${thumbFor(b.i, 40)}<span>${exName(b.i)}</span><button data-a="mvBlock" data-x="${j}.-1" ${j ? '' : 'disabled'} aria-label="${t('Monter', 'Move up')}">${ic('up', 18)}</button><button data-a="mvBlock" data-x="${j}.1" ${j < draft.blocks.length - 1 ? '' : 'disabled'} aria-label="${t('Descendre', 'Move down')}">${ic('down', 18)}</button></li>`).join('')}</ol>`, foot: `<button class="btn primary" data-a="sheetX">${t('Terminé', 'Done')}</button>` }) });
+A_.mvBlock = x => { const [j, d] = x.split('.').map(Number), arr = draft.blocks; if (!arr[j + d]) return; [arr[j], arr[j + d]] = [arr[j + d], arr[j]]; S.open = {}; dirty = true; paint(topL()); const sh = topSheet(); sh && paintSheet(sh); };
+
+/* ---------- Séances : commencer maintenant (chrono) ou saisir après coup ---------- */
+const workoutsBase = TABS.workouts;
+TABS.workouts = () => workoutsBase().replace(/<button class="btn start mt" data-a="log" data-x="(\d)">[\s\S]*?<\/button>/, (m, s) => `<div class="startpair mt"><button class="btn start primary" data-a="liveStart" data-x="${s}">${ic('pulse')}<span>${t('Commencer une séance', 'Start a workout')}</span></button><button class="btn start" data-a="log" data-x="${s}">${ic('plus')}<span>${t('Saisir après coup', 'Log afterwards')}</span></button></div>`);
+
+/* ---------- Mes photos d’exercice : réduites avant stockage ---------- */
+pickImage = function (done) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { done(await compressImage(f, 480, .72)); } catch (e) { toast(t('Photo illisible.', 'Unreadable photo.')); } };
+  inp.click();
+};
+
+</script>
+<script>
+/* FAABTRACK — animation d’ouverture. Deux prénoms (réglés dans l’appli, jamais écrits dans le code public)
+   ou, à défaut, les quatre mots du slogan : leurs lettres clés s’envolent pour former FAABTRACK,
+   puis « Focus · Analyze · Act · Build ». Une fois par ouverture ; touche l’écran pour passer. */
+'use strict';
+const SLOGAN = ['Focus', 'Analyze', 'Act', 'Build'];
+function introSource() {
+  const names = (window.FAAB_NAMES || (db.profile.intro || [])).map(x => String(x || '').trim().toUpperCase()).filter(Boolean);
+  if (names.length === 2 && (names[0].slice(0, 2) + names[1].slice(0, 2)) === 'FAAB') return { lines: names, keys: [[0, 0], [0, 1], [1, 0], [1, 1]] };
+  return { lines: SLOGAN.map(w => w.toUpperCase()), keys: [[0, 0], [1, 0], [2, 0], [3, 0]] };
+}
+function playIntro() {
+  try { if (navigator.webdriver || sessionStorage.getItem('faab-intro')) return; sessionStorage.setItem('faab-intro', '1'); } catch (e) { return; }
+  const src = introSource(), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el = document.createElement('div'); el.className = 'intro'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<div class="i-src">${src.lines.map((w, l) => `<div class="i-line">${[...w].map((c, k) => `<span data-l="${l}" data-k="${k}">${esc(c)}</span>`).join('')}</div>`).join('')}</div>
+    <div class="i-word">${[...'FAABTRACK'].map((c, k) => `<span data-w="${k}">${c}</span>`).join('')}</div>
+    <div class="i-slogan">${SLOGAN.map(w => `<span><b>${w[0]}</b>${w.slice(1)}</span>`).join('<i>·</i>')}</div>`;
+  document.body.appendChild(el);
+  let done = false;
+  const finish = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 520); };
+  el.addEventListener('click', finish);
+  const word = [...el.querySelectorAll('[data-w]')], slogan = el.querySelector('.i-slogan');
+  if (reduce || !el.animate) { el.classList.add('static'); setTimeout(finish, 1400); return; }
+  const letters = [...el.querySelectorAll('[data-l]')], keyEls = src.keys.map(([l, k]) => el.querySelector(`[data-l="${l}"][data-k="${k}"]`));
+  const ease = 'cubic-bezier(.2,.8,.2,1)';
+  letters.forEach((s, n) => s.animate([{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 520, delay: 60 + n * 28, easing: ease, fill: 'both' }));
+  word.forEach(s => { s.style.opacity = 0; });
+  setTimeout(() => {
+    if (done) return;
+    letters.filter(s => !keyEls.includes(s)).forEach((s, n) => s.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(8px)', transform: 'scale(.8)' }], { duration: 380, delay: n * 12, easing: 'ease-in', fill: 'forwards' }));
+    keyEls.forEach(s => s.classList.add('gold'));
+  }, 1000);
+  setTimeout(() => {
+    if (done) return;
+    keyEls.forEach((s, n) => {
+      const a = s.getBoundingClientRect(), b = word[n].getBoundingClientRect();
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2), k = b.height / a.height;
+      s.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${k})` }], { duration: 620, delay: n * 40, easing: ease, fill: 'forwards' });
+    });
+  }, 1450);
+  setTimeout(() => {
+    if (done) return;
+    keyEls.forEach(s => { s.style.visibility = 'hidden'; });
+    word.slice(0, 4).forEach(s => { s.style.opacity = 1; s.classList.add('gold'); });
+    word.slice(4).forEach((s, n) => s.animate([{ opacity: 0, transform: 'translateX(18px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 420, delay: n * 55, easing: ease, fill: 'forwards' }));
+    el.classList.add('formed');
+  }, 2160);
+  setTimeout(() => { if (!done) slogan.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: ease, fill: 'forwards' }); }, 2750);
+  setTimeout(finish, 4300);
+}
+setTimeout(playIntro, 0);
+
+/* Réglage : prénoms de l’animation (gardés dans le journal de l’appareil, jamais dans le code). */
+const settingsBeforeIntro = SCREENS.settings;
+SCREENS.settings = (p, L) => settingsBeforeIntro(p, L).replace('<h2 class="sec">', `<h2 class="sec">${t('Ouverture', 'Opening')}</h2><div class="form">${field(t('Prénom 1 (lettres F A…)', 'First name 1 (letters F A…)'), `<input class="inp" id="intro1" maxlength="20" autocomplete="off" value="${esc((db.profile.intro || [])[0] || '')}" placeholder="FA…">`)}${field(t('Prénom 2 (lettres A B…)', 'First name 2 (letters A B…)'), `<input class="inp" id="intro2" maxlength="20" autocomplete="off" value="${esc((db.profile.intro || [])[1] || '')}" placeholder="AB…">`)}<button class="btn" data-a="introSave">${t('Enregistrer et revoir l’animation', 'Save and replay the animation')}</button></div><p class="note">${t('Les deux prénoms fusionnent en FAABTRACK à l’ouverture. Laisse vide pour le slogan seul.', 'The two names merge into FAABTRACK at launch. Leave blank for the slogan only.')}</p><h2 class="sec">`);
+A_.introSave = () => {
+  const L = topL() ? topL().el : document, a = ($('#intro1', L) || {}).value || '', b = ($('#intro2', L) || {}).value || '';
+  db.profile.intro = [a.trim(), b.trim()]; persist();
+  try { sessionStorage.removeItem('faab-intro'); } catch (e) { }
+  playIntro();
+};
 
 </script>
 <script>
@@ -2878,6 +3213,73 @@ A_.cloudOut = async () => {
 /* Entrée dans les Préférences. */
 const settingsBeforeCloud = SCREENS.settings;
 SCREENS.settings = (p, L) => settingsBeforeCloud(p, L).replace('<h2 class="sec">', `<h2 class="sec">${t('Compte', 'Account')}</h2><div class="grouped"><button class="row tap" data-a="cloud"><span class="ico">${ic('profile', 20)}</span><span class="t">${t('Compte et partage', 'Account & sharing')}</span><span class="v">${me() ? esc(me().email) : t('Non connecté', 'Signed out')}</span></button></div><h2 class="sec">`);
+
+</script>
+<script>
+/* FAABTRACK — assistant gratuit : Mistral (offre gratuite « Experiment »), via un petit relais
+   dans le projet Supabase (fonction « assistant »). Mistral n’accepte pas les appels directs depuis une page web,
+   et le relais garde la clé Mistral sur le serveur : elle n’est jamais sur les téléphones.
+   Seuls les comptes connectés peuvent l’utiliser. Convertit le format de l’assistant (blocs à la Claude)
+   vers le format Mistral et inversement, pour que la boucle d’outils reste la même. */
+'use strict';
+const FREE_MODEL = 'mistral-medium-latest';
+/* Mistral exige des identifiants d’appel d’outil de 9 caractères alphanumériques. */
+const mid = id => { if (/^[a-zA-Z0-9]{9}$/.test(id)) return id; let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ('t' + h.toString(36) + '00000000').slice(0, 9); };
+const imgPart = b => ({ type: 'image_url', image_url: 'data:' + b.source.media_type + ';base64,' + b.source.data });
+function toMistral(system, messages) {
+  const out = [{ role: 'system', content: system }];
+  for (const m of messages) {
+    const blocks = Array.isArray(m.content) ? m.content : [{ type: 'text', text: String(m.content) }];
+    if (m.role === 'assistant') {
+      const text = blocks.filter(b => b.type === 'text').map(b => b.text).join('\n');
+      const calls = blocks.filter(b => b.type === 'tool_use').map(b => ({ id: mid(b.id), type: 'function', function: { name: b.name, arguments: JSON.stringify(b.input || {}) } }));
+      out.push(calls.length ? { role: 'assistant', content: text, tool_calls: calls } : { role: 'assistant', content: text || '…' });
+      continue;
+    }
+    const later = [];
+    for (const b of blocks.filter(x => x.type === 'tool_result')) {
+      const parts = Array.isArray(b.content) ? b.content : [{ type: 'text', text: String(b.content ?? '') }];
+      const text = parts.filter(p => p.type === 'text').map(p => p.text).join('\n') || (b.is_error ? 'Error' : 'OK');
+      out.push({ role: 'tool', tool_call_id: mid(b.tool_use_id), content: (b.is_error ? 'Error: ' : '') + text });
+      later.push(...parts.filter(p => p.type === 'image').map(imgPart));
+    }
+    const rest = blocks.filter(b => b.type !== 'tool_result').map(b => b.type === 'image' && b.source ? imgPart(b) : { type: 'text', text: b.text || '' });
+    if (later.length) rest.unshift({ type: 'text', text: '(Photos returned by the tool above.)' }, ...later);
+    if (rest.length) out.push({ role: 'user', content: rest });
+  }
+  return out;
+}
+function fromMistral(j) {
+  const ch = j && j.choices && j.choices[0], msg = (ch && ch.message) || {};
+  const text = Array.isArray(msg.content) ? msg.content.filter(p => p.type === 'text').map(p => p.text).join('') : msg.content || '';
+  const content = [];
+  if (text.trim()) content.push({ type: 'text', text });
+  for (const c of msg.tool_calls || []) {
+    let input = {}; try { input = typeof c.function.arguments === 'string' ? JSON.parse(c.function.arguments || '{}') : c.function.arguments || {}; } catch (e) { }
+    content.push({ type: 'tool_use', id: c.id, name: c.function.name, input });
+  }
+  const stop = content.some(b => b.type === 'tool_use') ? 'tool_use' : ch && ch.finish_reason === 'length' ? 'max_tokens' : 'end_turn';
+  return { content, stop_reason: stop };
+}
+window.AI_FREE = {
+  available: () => typeof cloudReady === 'function' && cloudReady(),
+  ready: () => typeof me === 'function' && cloudReady() && !!me(),
+  notice: () => t('Gratuit, via Mistral. Tes messages et photos lui sont envoyés ; en offre gratuite ils peuvent servir à entraîner ses modèles, sauf si le titulaire du compte Mistral le désactive (admin.mistral.ai → Privacy).', 'Free, via Mistral. Your messages and photos are sent to it; on the free plan they may be used to train its models unless the Mistral account owner turns this off (admin.mistral.ai → Privacy).'),
+  async call(messages, system, tools) {
+    const body = { model: FREE_MODEL, max_tokens: 4000, messages: toMistral(system, messages), tools: tools.map(x => ({ type: 'function', function: { name: x.name, description: x.description, parameters: x.input_schema } })) };
+    let j;
+    try { j = await sb('/functions/v1/assistant', { method: 'POST', body }); }
+    catch (e) {
+      if (e.status === 404) throw Error(t('Assistant gratuit pas encore installé dans Supabase (fonction « assistant »).', 'Free assistant not installed in Supabase yet (“assistant” function).'));
+      if (e.status === 429) throw Error(t('Limite gratuite atteinte pour le moment. Réessaie dans une minute.', 'Free limit reached for now. Try again in a minute.'));
+      if (e.status === 401 || e.status === 403) throw Error(t('Reconnecte-toi dans Compte et partage pour utiliser l’assistant gratuit.', 'Sign in again under Account & sharing to use the free assistant.'));
+      if (e.status) throw Error(t('Assistant gratuit indisponible : ', 'Free assistant unavailable: ') + e.message);
+      throw Error(t('Connexion impossible. Vérifie le réseau.', 'Could not connect. Check your network.'));
+    }
+    return fromMistral(j);
+  },
+  _toMistral: toMistral, _fromMistral: fromMistral
+};
 
 </script>
 </body>
