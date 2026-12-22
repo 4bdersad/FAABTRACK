@@ -515,18 +515,17 @@ button.link { background: none; border: 0; padding: 0; color: var(--action); fon
 .cmp-r b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 /* ---------- FAABTRACK : ouverture ---------- */
-.intro { position: fixed; inset: 0; z-index: 200; background: radial-gradient(120% 80% at 50% 40%, #17140d 0%, #000 62%); display: grid; place-items: center; overflow: hidden; transition: opacity .5s ease; }
-.intro.out { opacity: 0; pointer-events: none; }
-.intro .i-src { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); display: grid; gap: clamp(10px, 3vw, 18px); justify-items: center; font-size: clamp(34px, 11vw, 54px); font-weight: 800; letter-spacing: 7px; color: #fff; line-height: 1; }
-.intro .i-line span { display: inline-block; opacity: 0; transition: color .35s ease, text-shadow .35s ease; }
-.intro span.gold { color: var(--curve); text-shadow: 0 0 24px rgba(205,187,142,.45); }
-.intro .i-word { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); text-align: center; font-size: clamp(34px, 11vw, 54px); font-weight: 800; letter-spacing: 7px; color: #fff; }
-.intro .i-word span { display: inline-block; }
-.intro .i-slogan { position: absolute; top: calc(50% + 46px); left: 0; right: 0; text-align: center; font-size: 13px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); opacity: 0; }
-.intro .i-slogan b { color: var(--curve); font-weight: 700; } .intro .i-slogan i { font-style: normal; margin: 0 8px; color: var(--faint); }
-.intro.formed .i-word::after { content: ''; position: absolute; left: 50%; bottom: -14px; width: 0; height: 2px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, var(--curve), transparent); animation: faabline .9s .15s cubic-bezier(.2,.8,.2,1) forwards; }
-@keyframes faabline { to { width: min(70%, 300px); } }
-.intro.static .i-src { display: none; } .intro.static .i-word span { opacity: 1 !important; } .intro.static .i-word span:nth-child(-n+4) { color: var(--curve); } .intro.static .i-slogan { opacity: 1; }
+.intro { --fs: clamp(32px, 10.6vw, 54px); --ls: .15em; position: fixed; inset: 0; z-index: 200; background: #000; overflow: hidden; font-size: var(--fs); font-weight: 800; line-height: 1; letter-spacing: var(--ls); color: #fff; -webkit-user-select: none; user-select: none; }
+.intro.out { opacity: 0; pointer-events: none; transition: opacity .45s ease; }
+.intro .i-src, .intro .i-word { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); }
+.intro .i-src { display: grid; gap: .34em; justify-items: center; }
+.intro .i-line, .intro .i-word { padding-left: var(--ls); white-space: nowrap; text-align: center; font-kerning: none; }
+.intro .i-line span, .intro .i-word span { position: relative; display: inline-block; will-change: transform, opacity; }
+.intro .i-halo { position: absolute; left: 50%; top: 50%; width: 130vmin; height: 90vmin; margin: -45vmin 0 0 -65vmin; background: radial-gradient(closest-side, rgba(205,187,142,.15), rgba(205,187,142,.05) 55%, transparent); opacity: 0; }
+.intro .i-rule { position: absolute; top: calc(50% + var(--fs) * .5 + 16px); left: 50%; width: min(70%, 300px); height: 2px; margin-left: calc(min(70%, 300px) / -2); background: linear-gradient(90deg, transparent, var(--curve), transparent); opacity: 0; }
+.intro .i-slogan { position: absolute; top: calc(50% + var(--fs) * .5 + 34px); left: 0; right: 0; padding-left: .19em; text-align: center; white-space: nowrap; font-size: clamp(10.5px, 3.3vw, 14px); font-weight: 400; letter-spacing: .19em; text-transform: uppercase; color: var(--muted); opacity: 0; }
+.intro .i-slogan b { color: var(--curve); font-weight: 700; } .intro .i-slogan i { font-style: normal; margin: 0 .5em; color: var(--faint); }
+.intro.static .i-src { display: none; } .intro.static .i-word span:nth-child(-n+4) { color: var(--curve); } .intro.static .i-slogan, .intro.static .i-rule, .intro.static .i-halo { opacity: 1; }
 
 /* ---------- Séance en direct ---------- */
 .startpair { display: grid; gap: 10px; }
@@ -1067,272 +1066,245 @@ root.Art = { figure, thumb, plate, ic, eqThumb, BACK_SET, LOWER_SET };
 
 </script>
 <script>
-/* FAABTRACK — illustrations et animations d’exercices, dessinées pour l’appli (personnage clair,
-   matériel gris, muscle travaillé en doré). Chaque exercice = positions clés des articulations dans
-   un carré 100×100 ; l’animation passe de la position de départ à la position finale puis revient.
+/* FAABTRACK — illustrations animées d’exercices, dessinées pour l’appli (personnage clair, matériel gris,
+   muscle travaillé en doré), dans un carré 100×100.
+   Le personnage est un squelette aux os de longueur FIXE : on ne règle que des angles, ou un point tenu
+   (main sur la barre, pied au sol) dont le coude ou le genou se déduit. Rien ne rétrécit pendant le mouvement.
+   Angles en degrés : 0 = vers le bas, 90 = devant, 180 = vers le haut, -90 = derrière.
    Mouvements vérifiés avec les fiches techniques (Free Exercise DB) du catalogue. */
 'use strict';
 window.FIG = (() => {
-  const C = { bg: '#17171a', ring: 'rgba(205,187,142,.35)', body: '#d9d3c4', far: '#8f8a7f', eq: '#55555c', eq2: '#3a3a40', steel: '#9a958a', cable: '#a8a296', gold: '#cdbb8e' };
-  const W = { torso: 15, ua: 7.5, fa: 6.5, th: 10, sh: 7.5, neck: 6 };
-  const f1 = n => Math.round(n * 10) / 10;
-  const ln = (a, b, w, c, extra = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+  const C = { bg: '#17171a', ring: 'rgba(205,187,142,.35)', body: '#d9d3c4', far: '#8a857a', eq: '#55555c', eq2: '#3a3a40', steel: '#9a958a', cable: '#a8a296', gold: '#c9a95c', glow: 'rgba(201,169,92,.28)', cut: '#3b3932' };
+  const L = { to: 29, hd: 12.5, ua: 15, fa: 14, th: 18.5, sh: 18, ft: 8 };
+  const FULL = { ua: [4.1, 3.3], fa: [3.4, 2.5], th: [5.6, 4.1], sh: [4.2, 2.8], ft: [2.7, 1.8] };
+  const rad = a => a * Math.PI / 180, deg = a => a * 180 / Math.PI;
+  const f1 = n => Math.round(n * 100) / 100;
+  const go = (p, a, d) => [p[0] + Math.sin(rad(a)) * d, p[1] + Math.cos(rad(a)) * d];
+  const at = (p, dx, dy) => [p[0] + dx, p[1] + dy];
   const mid = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   const mir = p => [100 - p[0], p[1]];
-  const r = (x, y, w, h, c = C.eq, rx = 2) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${rx}" fill="${c}"/>`;
-  const l = (a, b, w = 2.5, c = C.eq) => ln(a, b, w, c);
-  const cable = (a, b) => ln(a, b, 1.3, C.cable);
-  const pulley = p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.4" fill="${C.eq}"/><circle cx="${p[0]}" cy="${p[1]}" r="1.2" fill="${C.bg}"/>`;
-  const db = (p, vert) => vert ? r(p[0] - 1.6, p[1] - 5, 3.2, 10, C.steel, 1.5) : r(p[0] - 5, p[1] - 1.6, 10, 3.2, C.steel, 1.5);
-  const handle = p => r(p[0] - 1.8, p[1] - 4, 3.6, 8, C.steel, 1.8);
-  /* Barre vue de profil : le disque, devant les mains (côté opposé au visage). */
-  const plate = (p, dx) => l([p[0] - 3, p[1]], [p[0] + dx, p[1]], 2.5, C.steel) + `<circle cx="${f1(p[0] + dx)}" cy="${f1(p[1])}" r="5.5" fill="${C.eq}" stroke="${C.steel}" stroke-width="1"/><circle cx="${f1(p[0] + dx)}" cy="${f1(p[1])}" r="1.4" fill="${C.steel}"/>`;
-  function limbs(j, c, arms = true, legs = true) {
-    return (legs ? ln(j.hip, j.kn, W.th, c) + ln(j.kn, j.an, W.sh, c) : '') + (arms ? ln(j.sh, j.el, W.ua, c) + ln(j.el, j.wr, W.fa, c) : '');
+
+  /* ---------- Formes : [balise, attributs]. Le nombre et l’ordre ne changent jamais pendant un mouvement,
+     l’animation ne fait donc que mettre à jour des attributs (fluide sur iPhone, sans filtre SVG). ---------- */
+  const l = (a, b, w = 2.5, c = C.eq) => ['line', { x1: f1(a[0]), y1: f1(a[1]), x2: f1(b[0]), y2: f1(b[1]), stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' }];
+  const r = (x, y, w, h, c = C.eq, rx = 2) => ['rect', { x: f1(x), y: f1(y), width: f1(w), height: f1(h), rx, fill: c }];
+  const o = (p, R, c, st, sw = 1) => ['circle', { cx: f1(p[0]), cy: f1(p[1]), r: R, fill: c, ...(st ? { stroke: st, 'stroke-width': sw } : {}) }];
+  const path = (d, a) => ['path', { d, ...a }];
+  /* Segment galbé : enveloppe de deux cercles. */
+  function hull(a, b, r1, r2) {
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01, th = Math.atan2(b[1] - a[1], b[0] - a[0]), q = Math.acos(Math.max(-1, Math.min(1, (r1 - r2) / d)));
+    const P = (c, R, x) => `${f1(c[0] + R * Math.cos(x))} ${f1(c[1] + R * Math.sin(x))}`;
+    return `M${P(a, r1, th + q)}A${r1} ${r1} 0 1 1 ${P(a, r1, th - q)}L${P(b, r2, th - q)}A${r2} ${r2} 0 0 1 ${P(b, r2, th + q)}Z`;
   }
-  function hilite(j, list, front, one) {
-    const g = C.gold, f = 'filter="url(#glow)"', off = j.chest == null ? 3 : j.chest; let s = '';
-    for (const m of list) {
-      if (m === 'triceps' || m === 'biceps') s += ln(mid(j.sh, j.el, .18), mid(j.sh, j.el, .85), W.ua - 1.2, g, f);
-      if (m === 'forearms') s += ln(mid(j.el, j.wr, .1), mid(j.el, j.wr, .7), W.fa - 1, g, f);
-      if (m === 'quads' || m === 'hams') s += ln(mid(j.hip, j.kn, .15), mid(j.hip, j.kn, .85), W.th - 2, g, f);
-      if (m === 'calves') s += ln(mid(j.kn, j.an, .15), mid(j.kn, j.an, .6), W.sh - 1.5, g, f);
-      if (m === 'glutes' && !front) s += `<circle cx="${f1(j.hip[0] - 3)}" cy="${f1(j.hip[1])}" r="5.6" fill="${g}" ${f}/>`;
-      if (m === 'delts') s += `<circle cx="${f1(j.sh[0])}" cy="${f1(j.sh[1])}" r="4.6" fill="${g}" ${f}/>`;
-      if (one) continue;
-      if (m === 'chest') s += front ? `<path d="M${f1(j.sh[0] + 3)} ${f1(j.sh[1] + 2)} Q50 ${f1(j.sh[1] + 1)} ${f1(100 - j.sh[0] - 3)} ${f1(j.sh[1] + 2)} L${f1(100 - j.sh[0] - 4)} ${f1(j.sh[1] + 9)} Q50 ${f1(j.sh[1] + 12)} ${f1(j.sh[0] + 4)} ${f1(j.sh[1] + 9)}Z" fill="${g}" ${f}/>` : ln(mid(j.sh, j.hip, .12), mid(j.sh, j.hip, .42), 8, g, f + ` transform="translate(${off} 0)"`);
-      if (m === 'abs') s += front ? `<rect x="45" y="${f1(mid(j.sh, j.hip, .45)[1])}" width="10" height="${f1((j.hip[1] - j.sh[1]) * .42)}" rx="3" fill="${g}" ${f}/>` : ln(mid(j.sh, j.hip, .45), mid(j.sh, j.hip, .9), 7, g, f + ` transform="translate(${off} 0)"`);
-      if (m === 'lats') s += front ? `<path d="M${f1(j.sh[0] + 2)} ${f1(j.sh[1] + 4)} L${f1(j.hip[0] + 3)} ${f1(j.hip[1] - 9)} L${f1(j.hip[0] + 6)} ${f1(j.hip[1] - 9)} L${f1(j.sh[0] + 9)} ${f1(j.sh[1] + 6)}Z M${f1(100 - j.sh[0] - 2)} ${f1(j.sh[1] + 4)} L${f1(100 - j.hip[0] - 3)} ${f1(j.hip[1] - 9)} L${f1(100 - j.hip[0] - 6)} ${f1(j.hip[1] - 9)} L${f1(100 - j.sh[0] - 9)} ${f1(j.sh[1] + 6)}Z" fill="${g}" ${f}/>` : ln(mid(j.sh, j.hip, .15), mid(j.sh, j.hip, .6), 8, g, f + ` transform="translate(${-off} 0)"`);
-      if (m === 'traps') s += front ? `<path d="M${f1(j.sh[0] + 1)} ${f1(j.sh[1] - 1)} L46 ${f1(j.head[1] + 5)} L54 ${f1(j.head[1] + 5)} L${f1(99 - j.sh[0])} ${f1(j.sh[1] - 1)} L${f1(95 - j.sh[0])} ${f1(j.sh[1] + 3)} L${f1(j.sh[0] + 5)} ${f1(j.sh[1] + 3)}Z" fill="${g}" ${f}/>` : ln(mid(j.sh, j.head, .1), mid(j.sh, j.head, .55), 6, g, f + ` transform="translate(-2 0)"`);
-    }
-    return s;
+  const bone = (a, b, k, c) => path(hull(a, b, FULL[k][0], FULL[k][1]), { fill: c });
+  const cut = (a, b, k) => path(hull(a, b, FULL[k][0], FULL[k][1]), { fill: 'none', stroke: C.cut, 'stroke-width': 1.7 });
+  const muscle = (a, b, t0, t1, w) => { const p = mid(a, b, t0), q = mid(a, b, t1); return [l(p, q, w + 2.4, C.glow), l(p, q, w, C.gold)]; };
+  const cable = (a, b) => l(a, b, 1.2, C.cable);
+  const pulley = p => [o(p, 3.4, C.eq), o(p, 1.2, C.bg)];
+  const plate = (p, R = 7) => [o(p, R, C.eq, C.steel), o(p, 1.6, C.steel)];
+  const dbEnd = p => [o(p, 4.6, C.eq, C.steel), o(p, 1.3, C.steel)];                       /* haltère vu de bout */
+  const dbSide = (p, a) => { const u = go(p, a, 5), v = go(p, a + 180, 5); return [l(u, v, 2, C.steel), l(go(u, a + 90, 2.2), go(u, a - 90, 2.2), 3.6, C.steel), l(go(v, a + 90, 2.2), go(v, a - 90, 2.2), 3.6, C.steel)]; };
+  const grip = (p, a = 0) => l(go(p, a, 3.4), go(p, a + 180, 3.4), 2.6, C.steel);
+
+  /* ---------- Squelette ---------- */
+  /* Point tenu : renvoie [angle du 1er os, angle du 2e]. s = -1 le coude (l’avant-bras plie vers l’avant), +1 le genou. */
+  function reach(from, to, a, b, s) {
+    const dx = to[0] - from[0], dy = to[1] - from[1], d = Math.min(a + b - .02, Math.max(Math.abs(a - b) + .02, Math.hypot(dx, dy)));
+    const A = deg(Math.atan2(dx, dy)), al = deg(Math.acos((a * a + d * d - b * b) / (2 * a * d))), be = deg(Math.acos((b * b + d * d - a * a) / (2 * b * d)));
+    return [A + s * al, A - s * be];
   }
-  /* Articulations de la pose p au temps t (0 = départ, 1 = fin), interpolées entre les positions clés. */
-  function pose(p, t) {
-    const F = p.frames, n = F.length - 1, x = Math.min(n, Math.max(0, t * n)), k = Math.min(n - 1, Math.floor(x)), u = x - k;
-    const lerp = (A, B) => { const o = {}; for (const key of Object.keys(A)) o[key] = Array.isArray(A[key]) ? [A[key][0] + ((B[key] || A[key])[0] - A[key][0]) * u, A[key][1] + ((B[key] || A[key])[1] - A[key][1]) * u] : A[key]; return o; };
-    return { j: lerp(F[k].j, F[k + 1].j), far: F[k].far ? lerp(F[k].far, F[k + 1].far || F[k].far) : null };
+  const LEG = z => z.k ? reach(z.hip, z.k, L.th, L.sh, 1) : z.l;
+  function side(z, over) {
+    const to = z.to, up = to - (z.cv || 0);
+    let hip = z.hip, bend, sh;
+    if (hip) { bend = go(hip, to, L.to / 2); sh = go(bend, up, L.to / 2); }
+    else { sh = z.sh; bend = go(sh, up + 180, L.to / 2); hip = go(bend, to + 180, L.to / 2); }
+    const j = { hip, bend, sh, head: go(sh, z.hd == null ? up : z.hd, L.hd), up };
+    const limb = (y, dx, dy) => {
+      const S = at(sh, dx, dy), H = at(hip, dx, dy), w = y.w && at(y.w, dx, dy), k = y.k && at(y.k, dx, dy);
+      const [u, f] = w ? reach(S, w, L.ua, L.fa, -1) : y.a, [t, s] = k ? reach(H, k, L.th, L.sh, 1) : y.l;
+      const cz = y.az ? Math.cos(rad(y.az)) : 1, el = [S[0] + (go(S, u, L.ua)[0] - S[0]) * cz, go(S, u, L.ua)[1]], kn = go(H, t, L.th), an = go(kn, s, L.sh);
+      return { sh: S, hip: H, el, wr: go(el, f, L.fa), kn, an, toe: go(an, y.ft == null ? (y.k ? 76 : s + 82) : y.ft, L.ft), ang: { u, f, t, s } };
+    };
+    const F = { ...z, ...(over || {}) };
+    if (over && over.a) delete F.w; if (over && over.l) delete F.k;
+    return { j: { ...j, ...limb(z, 0, 0) }, far: limb(F, z.fx == null ? -2.4 : z.fx, z.fy == null ? -.6 : z.fy) };
   }
-  function draw(p, t = 0) {
-    const { j, far } = pose(p, t), front = p.view === 'front';
-    let s = (p.back || '') + (p.dynBack ? p.dynBack(j, far) : '');
-    if (front) {
-      const m2 = Object.fromEntries(Object.entries(j).map(([k, v]) => [k, Array.isArray(v) ? mir(v) : v]));
-      if (p.rest) Object.assign(m2, p.rest);
-      s += limbs(m2, C.body) + `<path d="M${f1(j.sh[0])} ${f1(j.sh[1])} L${f1(m2.sh[0])} ${f1(m2.sh[1])} L${f1(m2.hip[0])} ${f1(m2.hip[1])} L${f1(j.hip[0])} ${f1(j.hip[1])}Z" fill="${C.body}" stroke="${C.body}" stroke-width="6" stroke-linejoin="round"/>` + limbs(j, C.body);
-      s += ln([50, (j.sh[1] + m2.sh[1]) / 2], [50, j.head[1] + 4], W.neck, C.body) + `<circle cx="50" cy="${f1(j.head[1])}" r="6.3" fill="${C.body}"/>`;
-      s += hilite(j, p.hi, true) + (p.rest ? '' : hilite(m2, p.hi.filter(m => !['chest', 'abs', 'lats', 'traps'].includes(m)), true, true));
+  /* Vue de face : on décrit le côté gauche de l’image (angle positif = on s’écarte du corps), l’autre est son miroir. */
+  function front(z, p) {
+    const sh = [39.5, z.y - (z.up || 0)], hip = [44, z.y + L.to], thl = p.thl || L.th;
+    const out = (q, a, d, cz = 1) => [q[0] - Math.sin(rad(a)) * d * cz, q[1] + Math.cos(rad(a)) * d];
+    const limb = y => { let [u, f] = y.a || [0, 0]; if (y.w) [u, f] = reach([-sh[0], sh[1]], [-y.w[0], y.w[1]], L.ua, L.fa, -1); const c = y.az == null ? 1 : Math.cos(rad(y.az)), el = out(sh, u, L.ua, c); return { el, wr: out(el, f, L.fa, c), ang: { u, f } }; };
+    const kn = out(hip, z.l[0], thl), an = out(kn, z.l[1], L.sh), leg = { hip, kn, an, toe: out(an, 25, 5) };
+    return { j: { sh, head: [50, z.y - L.hd], ...leg, ...limb(z) }, far: { sh, ...leg, ...limb(p.rest ? { a: p.rest } : z) } };
+  }
+  /* Position au temps t (0 = départ, 1 = fin) ; courbe continue quand il y a plus de deux positions clés. */
+  function params(K, t) {
+    const n = K.length - 1, x = Math.min(n, Math.max(0, t * n)), k = Math.min(n - 1, Math.floor(x)), u = x - k;
+    const v = (a, b, c, d) => { if (n === 1) return b + (c - b) * u; const m0 = (c - a) / 2, m1 = (d - b) / 2, q = u * u, w = q * u; return (2 * w - 3 * q + 1) * b + (w - 2 * q + u) * m0 + (3 * q - 2 * w) * c + (w - q) * m1; };
+    const res = {}, A = K[Math.max(0, k - 1)], B = K[k], D = K[k + 1], E = K[Math.min(n, k + 2)];
+    for (const key of Object.keys(B)) res[key] = Array.isArray(B[key]) ? B[key].map((_, i) => v(A[key][i], B[key][i], D[key][i], E[key][i])) : v(A[key], B[key], D[key], E[key]);
+    return res;
+  }
+  function joints(key, t) { const p = typeof key === 'string' ? P[key] : key, z = params(p.k, t); return p.view === 'front' ? front(z, p) : side(z, p.f ? params(p.f, t) : null); }
+
+  function shapes(p, t = 0) {
+    const { j, far } = joints(p, t), S = [], add = x => { if (Array.isArray(x[0])) x.forEach(add); else if (x.length) S.push(x); }, call = f => { if (f) add(typeof f === 'function' ? f(j, far) : f); };
+    const has = m => p.hi.includes(m);
+    const armM = q => { if (has('triceps') || has('biceps')) add(muscle(q.sh, q.el, .3, .88, 4)); if (has('forearms')) add(muscle(q.el, q.wr, .15, .7, 3)); };
+    const legM = q => { if (has('quads') || has('hams')) add(muscle(q.hip, q.kn, .2, .82, 5.2)); if (has('calves')) add(muscle(q.kn, q.an, .16, .55, 4)); };
+    const delt = q => { if (has('delts')) { const c = mid(q.sh, q.el, .08); add([o(c, 5, C.glow), o(c, 3.7, C.gold)]); } };
+    call(p.back);
+    if (p.view === 'front') {
+      const m = Object.fromEntries(Object.entries(far).map(([k, v]) => [k, Array.isArray(v) ? mir(v) : v])), sides = [j, m];
+      for (const q of sides) { add(bone(q.an, q.toe, 'ft', C.body)); add(bone(q.kn, q.an, 'sh', C.body)); add(bone(q.hip, q.kn, 'th', C.body)); legM(q); }
+      const a = j.sh, b = m.sh, h = j.hip, g = m.hip;
+      add(l([50, a[1] + 2], [50, j.head[1] + 3], 5.4, C.body));
+      if (p.trapUp) add(path(`M${f1(a[0])} ${f1(a[1] - 2.5)}L47 ${f1(j.head[1] + 6.5)}L53 ${f1(j.head[1] + 6.5)}L${f1(b[0])} ${f1(b[1] - 2.5)}Z`, { fill: C.body }));
+      add(path(`M${f1(a[0] + .5)} ${f1(a[1])}L${f1(b[0] - .5)} ${f1(b[1])}L${f1(g[0] - 1.2)} ${f1(g[1] - 11)}L${f1(g[0])} ${f1(g[1])}L${f1(h[0])} ${f1(h[1])}L${f1(h[0] + 1.2)} ${f1(h[1] - 11)}Z`, { fill: C.body, stroke: C.body, 'stroke-width': 7, 'stroke-linejoin': 'round' }));
+      add(o(j.head, 6, C.body));
+      const y = a[1];
+      if (has('chest')) for (const s of [-1, 1]) add(path(`M${50 + s * 1} ${f1(y + 2)}Q${50 + s * 6} ${f1(y + .5)} ${50 + s * 11} ${f1(y + 3)}Q${50 + s * 10.5} ${f1(y + 9.5)} ${50 + s * 5.5} ${f1(y + 10)}Q${50 + s * 1.5} ${f1(y + 9.6)} ${50 + s * 1} ${f1(y + 8)}Z`, { fill: C.gold, stroke: C.glow, 'stroke-width': 1.6 }));
+      if (has('lats')) for (const s of [-1, 1]) add(path(`M${50 + s * 12} ${f1(y + 5)}Q${50 + s * 11} ${f1(y + 14)} ${50 + s * 4} ${f1(y + 21)}Q${50 + s * 3} ${f1(y + 12)} ${50 + s * 5} ${f1(y + 6)}Z`, { fill: C.gold, stroke: C.glow, 'stroke-width': 1.6 }));
+      if (has('traps')) add(path(`M${f1(a[0] + 1)} ${f1(a[1] - 1.5)}L47 ${f1(j.head[1] + 7)}L53 ${f1(j.head[1] + 7)}L${f1(b[0] - 1)} ${f1(b[1] - 1.5)}L50 ${f1(y + 9)}Z`, { fill: C.gold, stroke: C.glow, 'stroke-width': 1.6 }));
+      call(p.mid);
+      for (const q of sides) { add(cut(q.sh, q.el, 'ua')); add(cut(q.el, q.wr, 'fa')); }
+      for (const q of sides) { add(bone(q.sh, q.el, 'ua', C.body)); add(bone(q.el, q.wr, 'fa', C.body)); if (p.rest && q === m) continue; armM(q); delt(q); }
     } else {
-      s += limbs(far || j, C.far, true, !p.noFarLegs);
-      s += ln(j.sh, j.hip, W.torso, C.body) + ln(j.sh, j.head, W.neck, C.body) + `<circle cx="${f1(j.head[0])}" cy="${f1(j.head[1])}" r="6.3" fill="${C.body}"/>`;
-      s += limbs(j, C.body) + hilite(j, p.hi, false);
+      const fr = go([0, 0], j.up - 90, 1), off = (q, d) => at(q, fr[0] * d, fr[1] * d);
+      add(bone(far.an, far.toe, 'ft', C.far)); add(bone(far.kn, far.an, 'sh', C.far)); add(bone(far.hip, far.kn, 'th', C.far));
+      add(bone(far.sh, far.el, 'ua', C.far)); add(bone(far.el, far.wr, 'fa', C.far));
+      call(p.behind);
+      add(l(j.sh, mid(j.sh, j.head, .7), 5.4, C.body));
+      add(path(`M${f1(j.hip[0])} ${f1(j.hip[1])}Q${f1(j.bend[0])} ${f1(j.bend[1])} ${f1(j.sh[0])} ${f1(j.sh[1])}`, { fill: 'none', stroke: C.body, 'stroke-width': 12.5, 'stroke-linecap': 'round' }));
+      add(o(mid(j.bend, j.sh, .55), 7, C.body)); add(o(j.head, 6, C.body));
+      if (has('chest')) add(muscle(off(j.sh, 3.2), off(mid(j.sh, j.bend, .85), 3.2), .12, 1, 5));
+      if (has('abs')) add(muscle(off(mid(j.sh, j.bend, .8), 2.8), off(j.hip, 2.4), .12, .82, 5));
+      if (has('lats')) add(muscle(off(j.sh, -2.6), off(mid(j.bend, j.hip, .4), -2.6), .16, 1, 5));
+      if (has('traps')) add(muscle(off(j.sh, -2.4), off(j.head, -2), -.1, .4, 4));
+      add(bone(j.an, j.toe, 'ft', C.body)); add(bone(j.kn, j.an, 'sh', C.body)); add(bone(j.hip, j.kn, 'th', C.body));
+      if (has('glutes')) { const c = off(j.hip, -1.6); add([o(c, 5.4, C.glow), o(c, 4.2, C.gold)]); } legM(j);
+      call(p.mid);
+      add(cut(j.sh, j.el, 'ua')); add(cut(j.el, j.wr, 'fa')); add(bone(j.sh, j.el, 'ua', C.body)); add(bone(j.el, j.wr, 'fa', C.body)); armM(j); delt(j);
     }
-    s += (p.front || '') + (p.dyn ? p.dyn(j, far) : '');
-    if (p.box) s = `<g transform="translate(${p.box[1]} ${p.box[2]}) scale(${p.box[0]})">${s}</g>`;
-    return s;
+    call(p.front);
+    return S;
   }
-  const DEFS = `<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><clipPath id="disc"><circle cx="50" cy="50" r="47.5"/></clipPath></defs>`;
-  const frame = inner => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img">${DEFS}<circle cx="50" cy="50" r="49" fill="${C.bg}"/><circle cx="50" cy="50" r="48.5" fill="none" stroke="${C.ring}" stroke-width="1"/><g clip-path="url(#disc)"><g class="fig-g">${inner}</g></g></svg>`;
+  const str = S => S.map(([n, a]) => `<${n}${Object.entries(a).map(([k, v]) => ` ${k}="${v}"`).join('')}/>`).join('');
+  const frame = p => { const b = p.box || [1, 0, 0]; return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" style="border-radius:50%;-webkit-clip-path:circle(50%);clip-path:circle(50%)"><rect width="100" height="100" fill="${C.bg}"/><g class="fig-g" transform="translate(${b[1]} ${b[2]}) scale(${b[0]})">${str(shapes(p, 0))}</g><circle cx="50" cy="50" r="49.2" fill="none" stroke="${C.ring}" stroke-width="1"/></svg>`; };
 
-  /* ---------- Exercices ---------- */
-  const STAND = { head: [46, 16], sh: [46, 27], hip: [45, 58], kn: [46, 76], an: [46, 94] };
-  const STAND_FAR = { hip: [43, 58], kn: [41, 76], an: [39, 94] };
-  const two = (j0, j1, far0, far1) => [{ j: j0, far: far0 || null }, { j: { ...j0, ...j1 }, far: far0 ? { ...far0, ...(far1 || {}) } : null }];
+  /* ---------- Exercices ----------
+     k : positions clés (départ … fin). hip ou sh = point d’ancrage, to = inclinaison du buste, cv = enroulement,
+     a = [bras, avant-bras] ou w = main tenue, l = [cuisse, jambe] ou k = cheville tenue, ft = pied.
+     f : positions du membre éloigné quand il ne suit pas l’autre. */
   const P = {};
-  /* Triceps à la poulie haute, corde : coudes fixes au corps, les mains descendent jusqu’aux bras tendus. */
-  P.rope_pushdown = { hi: ['triceps'], back: r(76, 4, 7, 94, C.eq2) + pulley([74, 11]),
-    frames: two({ ...STAND, el: [49, 45], wr: [59, 34] }, { wr: [53, 64] }, { ...STAND_FAR, sh: [44, 27], el: [47, 45], wr: [57, 34] }, { wr: [51, 64] }),
-    dyn: j => cable([73, 13], j.wr) + `<path d="M${f1(j.wr[0] - 2)} ${f1(j.wr[1] + 2)} l-1 5 M${f1(j.wr[0] + 1)} ${f1(j.wr[1] + 2)} l1 5" stroke="${C.steel}" stroke-width="1.6" stroke-linecap="round"/>` };
-  /* Un bras : l’autre main reste au repos. */
-  P.rope_pushdown_one = { ...P.rope_pushdown, frames: two({ ...STAND, el: [49, 45], wr: [59, 34] }, { wr: [53, 64] }, { ...STAND_FAR, sh: [44, 27], el: [43, 44], wr: [43, 60] }), dyn: j => cable([73, 13], j.wr) + handle(j.wr) };
-  /* Développé incliné à la Smith : barre guidée à la verticale, de la poitrine aux bras tendus. */
-  P.incline_smith = { hi: ['chest', 'triceps', 'delts'], back: l([53, 0], [53, 96], 3, C.eq2) + l([34, 76], [68, 48], 6, C.eq) + l([22, 77], [44, 77], 6, C.eq) + l([34, 78], [34, 94], 3),
-    frames: two({ head: [61, 48], sh: [56, 53], el: [64, 62], wr: [53, 46], hip: [37, 70], kn: [22, 70], an: [21, 91], chest: -3 }, { el: [55, 40], wr: [53, 27] },
-      { sh: [56, 53], el: [66, 62], wr: [55, 46], hip: [37, 70], kn: [25, 72], an: [26, 92] }, { el: [57, 40], wr: [55, 27] }),
-    dyn: j => plate(j.wr, 7) };
-  /* Presse pectoraux assise : des mains près de la poitrine aux bras tendus devant. */
-  P.chest_press = { hi: ['chest', 'triceps'], back: r(26, 22, 7, 48, C.eq) + r(30, 64, 26, 6, C.eq) + l([42, 70], [42, 94], 3) + r(78, 8, 6, 86, C.eq2),
-    frames: two({ head: [38, 20], sh: [38, 32], el: [30, 42], wr: [46, 38], hip: [37, 64], kn: [56, 66], an: [56, 90] }, { el: [51, 36], wr: [65, 36] },
-      { sh: [38, 32], el: [29, 43], wr: [44, 39], hip: [37, 64], kn: [53, 68], an: [53, 91] }, { el: [49, 37], wr: [63, 37] }),
-    dyn: j => l([j.wr[0], j.wr[1]], [80, 30], 3) + handle(j.wr) };
-  /* Butterfly (pec deck) : avant-bras contre les coussins, on ramène les bras devant la poitrine. */
-  P.pec_deck = { view: 'front', hi: ['chest', 'delts'], back: r(45, 24, 10, 54, C.eq2) + r(34, 66, 32, 6, C.eq),
-    frames: two({ head: [50, 18], sh: [39, 31], el: [20, 33], wr: [21, 19], hip: [42, 62], kn: [38, 78], an: [38, 95] }, { el: [38, 37], wr: [42, 23] }),
-    dyn: j => r(j.el[0] - 3, j.wr[1] - 2, 6, j.el[1] - j.wr[1] + 4, C.eq, 3) + r(97 - j.el[0], j.wr[1] - 2, 6, j.el[1] - j.wr[1] + 4, C.eq, 3) };
-  /* Traction : bras tendus, puis menton au-dessus de la barre. */
-  P.pull_up = { view: 'front', hi: ['lats', 'biceps'], back: l([2, 14], [98, 14], 3.5, C.steel),
-    frames: two({ head: [50, 36], sh: [39, 47], el: [31, 31], wr: [27, 14], hip: [43, 77], kn: [42, 92], an: [44, 106] }, { head: [50, 8], sh: [39, 21], el: [24, 26], wr: [27, 14], hip: [43, 52], kn: [42, 69], an: [44, 86] }) };
-  /* Muscle-up : suspendu, tirage jusqu’à la barre, passage au-dessus, bras tendus en appui. */
-  P.muscle_up = { view: 'front', hi: ['lats', 'triceps', 'chest'], box: [.68, 16, 2], back: l([-10, 60], [110, 60], 3.5, C.steel),
-    frames: [{ j: { head: [50, 82], sh: [39, 93], el: [31, 77], wr: [28, 60], hip: [43, 123], kn: [42, 139], an: [44, 154] } },
-      { j: { head: [50, 52], sh: [39, 65], el: [25, 72], wr: [28, 60], hip: [43, 95], kn: [42, 111], an: [44, 126] } },
-      { j: { head: [50, 20], sh: [39, 32], el: [33, 46], wr: [31, 60], hip: [43, 63], kn: [42, 80], an: [44, 96] } }] };
-  /* Élévations latérales à la machine : coudes contre les coussins, montée jusqu’à l’horizontale. */
-  P.lateral_raise = { view: 'front', hi: ['delts'], back: r(44, 40, 12, 40, C.eq2) + r(36, 64, 28, 6, C.eq),
-    frames: two({ head: [50, 18], sh: [39, 31], el: [34, 45], wr: [33, 57], hip: [42, 62], kn: [40, 79], an: [40, 96] }, { el: [23, 31], wr: [13, 30] }),
-    dyn: j => r(j.el[0] - 4, j.el[1] - 3, 8, 6, C.eq, 3) + r(96 - j.el[0], j.el[1] - 3, 8, 6, C.eq, 3) };
-  /* Élévation latérale à un bras, poulie basse du côté opposé : le câble passe devant le corps. */
-  P.lateral_raise_cable_one = { view: 'front', hi: ['delts'], back: r(88, 4, 7, 94, C.eq2) + pulley([88, 90]),
-    frames: two({ head: [50, 18], sh: [39, 31], el: [37, 45], wr: [41, 57], hip: [42, 62], kn: [40, 79], an: [40, 96] }, { el: [24, 33], wr: [12, 34] }),
-    rest: { sh: [61, 31], el: [64, 45], wr: [63, 57] }, dyn: j => cable([87, 89], j.wr) + handle(j.wr) };
-  /* Tirage vertical prise large : barre au-dessus de la tête jusqu’au haut de la poitrine. */
-  P.lat_pulldown = { view: 'front', hi: ['lats', 'biceps'], back: r(30, 66, 40, 6, C.eq) + r(30, 54, 40, 5, C.eq2),
-    frames: two({ head: [50, 24], sh: [39, 36], el: [25, 18], wr: [19, 5], hip: [42, 66], kn: [38, 80], an: [38, 96] }, { el: [24, 42], wr: [20, 27] }),
-    dyn: j => cable([50, -2], [50, j.wr[1]]) + l([j.wr[0] - 4, j.wr[1]], [104 - j.wr[0], j.wr[1]], 3, C.steel) };
-  /* Crunch à la machine : buste qui s’enroule et genoux qui montent ensemble. */
-  P.crunch_machine = { hi: ['abs'], back: r(26, 18, 6, 50, C.eq) + r(30, 66, 22, 6, C.eq) + l([40, 72], [40, 94], 3),
-    frames: two({ head: [40, 20], sh: [38, 32], el: [50, 34], wr: [47, 20], hip: [36, 66], kn: [57, 69], an: [58, 89] }, { head: [60, 37], sh: [52, 43], el: [62, 51], wr: [63, 37], kn: [57, 61], an: [61, 81] }),
-    dyn: j => r(j.an[0] - 3, j.an[1] - 4, 7, 5, C.eq, 2.5) + handle(j.wr) };
-  /* Crunch à la poulie haute, à genoux : hanches fixes, les coudes descendent vers les cuisses. */
-  P.cable_crunch = { hi: ['abs'], noFarLegs: true, back: r(80, 2, 6, 96, C.eq2) + pulley([78, 8]),
-    frames: two({ head: [52, 25], sh: [50, 36], el: [60, 40], wr: [56, 26], hip: [47, 62], kn: [47, 86], an: [27, 89] }, { head: [73, 58], sh: [64, 54], el: [62, 68], wr: [70, 56] }),
-    dyn: j => cable([77, 10], j.wr) };
-  /* Curl marteau à la poulie basse, corde : coudes collés au corps, seuls les avant-bras bougent. */
-  P.cable_hammer_curl = { hi: ['biceps', 'forearms'], back: r(77, 4, 6, 94, C.eq2) + pulley([75, 90]),
-    frames: two({ ...STAND, el: [48, 45], wr: [51, 62] }, { wr: [57, 33] }, { ...STAND_FAR, sh: [44, 27], el: [46, 45], wr: [49, 62] }, { wr: [55, 33] }),
-    dyn: j => cable([74, 89], j.wr) };
-  P.cable_curl = { ...P.cable_hammer_curl, hi: ['biceps'], dyn: j => cable([74, 89], j.wr) + r(j.wr[0] - 1.8, j.wr[1] - 3, 3.6, 6, C.steel, 1.5) };
-  P.cable_curl_one = { ...P.cable_curl, frames: two({ ...STAND, el: [48, 45], wr: [51, 62] }, { wr: [57, 33] }, { ...STAND_FAR, sh: [44, 27], el: [43, 44], wr: [43, 60] }), dyn: j => cable([74, 89], j.wr) + handle(j.wr) };
-  /* Curl incliné alterné aux haltères : bras qui pendent, coude fixe, l’haltère monte en tournant la paume. */
-  P.incline_db_curl = { hi: ['biceps'], back: l([56, 76], [30, 28], 6, C.eq) + l([42, 77], [66, 77], 6, C.eq) + l([54, 78], [54, 94], 3),
-    frames: two({ head: [33, 30], sh: [38, 41], el: [38, 57], wr: [38, 72], hip: [52, 70], kn: [70, 70], an: [70, 91], chest: 2 }, { wr: [50, 49] },
-      { sh: [38, 41], el: [36, 57], wr: [36, 72], hip: [52, 70], kn: [67, 72], an: [67, 92] }),
-    dyn: (j, far) => db(far.wr, true) + db(j.wr, true) };
-  /* Haussements d’épaules aux haltères : bras tendus, seules les épaules montent. */
-  P.db_shrug = { view: 'front', hi: ['traps'],
-    frames: two({ head: [50, 17], sh: [38, 31], el: [36, 46], wr: [36, 60], hip: [42, 62], kn: [41, 79], an: [41, 96] }, { sh: [38, 25], el: [36, 40], wr: [36, 54] }),
-    dyn: j => db(j.wr, true) + db(mir(j.wr), true) };
-  /* Face pull : poulie à hauteur du visage, coudes hauts, les mains s’écartent vers le visage. */
-  P.face_pull = { hi: ['delts', 'traps'], back: r(82, 2, 6, 96, C.eq2) + pulley([80, 22]),
-    frames: two({ ...STAND, el: [58, 27], wr: [70, 26] }, { el: [37, 24], wr: [51, 18] }, { ...STAND_FAR, sh: [44, 27], el: [56, 28], wr: [68, 27] }, { el: [35, 25], wr: [49, 19] }),
-    dyn: j => cable([79, 23], j.wr) };
-  /* Développé épaules à la machine : poignées au niveau des épaules jusqu’aux bras tendus. */
-  P.shoulder_press_machine = { hi: ['delts', 'triceps'], back: r(26, 10, 6, 58, C.eq) + r(30, 64, 22, 6, C.eq) + l([40, 70], [40, 94], 3),
-    frames: two({ head: [38, 20], sh: [38, 32], el: [33, 41], wr: [44, 27], hip: [36, 64], kn: [55, 66], an: [55, 90] }, { el: [42, 17], wr: [45, 5] },
-      { sh: [38, 32], el: [31, 42], wr: [42, 28], hip: [36, 64], kn: [52, 68], an: [52, 91] }, { el: [40, 18], wr: [43, 6] }),
-    dyn: j => handle(j.wr) };
-  /* Développé militaire assis à la Smith : barre devant le visage jusqu’aux bras tendus. */
-  P.smith_ohp = { ...P.shoulder_press_machine, back: l([56, 0], [56, 96], 3, C.eq2) + r(30, 64, 22, 6, C.eq) + l([40, 70], [40, 94], 3),
-    frames: two({ head: [38, 20], sh: [38, 32], el: [37, 42], wr: [48, 28], hip: [36, 64], kn: [55, 66], an: [55, 90] }, { el: [45, 18], wr: [49, 6] },
-      { sh: [38, 32], el: [35, 43], wr: [46, 29], hip: [36, 64], kn: [52, 68], an: [52, 91] }, { el: [43, 19], wr: [47, 7] }),
-    dyn: j => plate(j.wr, 7) };
-  /* Curl au pupitre à la machine : arrière des bras sur le pupitre, l’avant-bras monte vers l’épaule. */
-  P.preacher_curl = { hi: ['biceps'], back: l([42, 42], [62, 52], 6, C.eq) + l([52, 52], [52, 94], 3) + r(26, 64, 24, 6, C.eq) + l([36, 70], [36, 94], 3),
-    frames: two({ head: [42, 21], sh: [41, 33], el: [58, 45], wr: [71, 58], hip: [36, 65], kn: [54, 67], an: [54, 90], chest: 3 }, { wr: [55, 28] },
-      { sh: [41, 33], el: [56, 46], wr: [69, 59], hip: [36, 65], kn: [51, 69], an: [51, 91] }, { wr: [53, 29] }),
-    dyn: j => handle(j.wr) };
-  /* Tirage horizontal assis à la poulie basse : buste droit, on tire la poignée vers le ventre. */
-  P.seated_row = { hi: ['lats', 'biceps'], back: r(24, 70, 30, 5, C.eq) + r(82, 60, 6, 38, C.eq2) + pulley([84, 74]) + l([74, 64], [74, 82], 4, C.eq),
-    frames: two({ head: [44, 30], sh: [40, 41], el: [53, 48], wr: [66, 51], hip: [34, 68], kn: [52, 60], an: [72, 72] }, { el: [27, 51], wr: [44, 57] },
-      { sh: [40, 41], el: [51, 49], wr: [64, 52], hip: [34, 68], kn: [50, 62], an: [70, 74] }, { el: [25, 52], wr: [42, 58] }),
-    dyn: j => cable([83, 74], j.wr) + handle(j.wr) };
-  /* Pullover à la poulie haute, bras tendus : buste penché, les mains descendent jusqu’aux cuisses. */
-  P.straight_arm_pulldown = { hi: ['lats'], back: r(86, 0, 6, 98, C.eq2) + pulley([84, 6]),
-    frames: two({ head: [56, 22], sh: [50, 32], el: [62, 23], wr: [73, 15], hip: [40, 58], kn: [42, 76], an: [40, 94] }, { el: [54, 47], wr: [56, 61] },
-      { sh: [48, 32], el: [60, 24], wr: [71, 16], hip: [38, 58], kn: [36, 76], an: [34, 94] }, { el: [52, 48], wr: [54, 62] }),
-    dyn: j => cable([83, 8], j.wr) + l([j.wr[0], j.wr[1] - 1], [j.wr[0], j.wr[1] + 1], 4, C.steel) };
+  const two = (base, end) => [base, { ...base, ...end }];
+  const FL = 95.6, floor = l([-20, FL], [120, FL], 1.4, C.eq2);
+  const ST = { hip: [44, 55.7], to: 178, k: [44, 92] };                /* debout */
+  const SEAT = { hip: [36, 73], to: 181, k: [56, 91] };              /* assis */
+  const FS = { y: 27, l: [4, 1] }, FSEAT = { y: 35, l: [32, 2] };    /* de face : debout, assis */
+  const chair = [r(24.5, 38, 5, 38), r(26, 80, 24, 5), l([38, 85], [38, FL], 3), floor];
+  const fchair = [r(44, 34, 12, 34, C.eq2), r(36, 69, 28, 6), l([50, 75], [50, FL], 3), floor];
+  const post = x => r(x, -20, 6, 140, C.eq2);
+  /* Dossier ou banc placé derrière le dos. */
+  const pad = (hip, to, len = 42, d = 9.5) => { const a = go(hip, to + 90, d); return l(go(a, to, -2), go(a, to, len), 5.5); };
+  const rope = j => [l(j.wr, at(j.wr, -1.6, 5), 1.7, C.steel), l(j.wr, at(j.wr, 1.6, 5), 1.7, C.steel)];
 
-
-  /* ---------- Exercices courants du catalogue (mêmes règles : mouvement conforme à la fiche) ---------- */
-  const at = (p, dx, dy) => [p[0] + dx, p[1] + dy];
-  const ofs = (o, dx, dy) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? at(v, dx, dy) : v]));
-  const farOf = (j, dx = -2) => ({ sh: at(j.sh, -2, 0), el: at(j.el, dx, 0), wr: at(j.wr, dx, 0), hip: at(j.hip, -2, 0), kn: at(j.kn, -5, 0), an: at(j.an, -7, 0) });
-  const twoF = (j0, j1) => { const j1f = { ...j0, ...j1 }; return [{ j: j0, far: farOf(j0) }, { j: j1f, far: farOf(j1f) }]; };
-  const dbs = vert => (j, far) => db(far.wr, vert) + db(j.wr, vert);
-  const floor = l([0, 95.5], [100, 95.5], 1.5, C.eq2);
-  /* Squat barre sur le dos : descente hanches en arrière, cuisses à l’horizontale, talons au sol. */
-  const SQ0 = { head: [46, 16], sh: [46, 27], el: [38, 36], wr: [45, 25], hip: [45, 58], kn: [46, 76], an: [46, 94] };
-  const SQ1 = { head: [52, 39], sh: [47, 49], el: [39, 58], wr: [46, 47], hip: [34, 75], kn: [54, 78] };
-  P.squat = { hi: ['quads', 'glutes'], back: floor, frames: twoF(SQ0, SQ1), dyn: j => plate(at(j.sh, -4, -1), 0) };
-  P.smith_squat = { ...P.squat, back: floor + l([42.5, 0], [42.5, 96], 3, C.eq2) };
-  P.bodyweight_squat = { hi: ['quads', 'glutes'], back: floor, frames: twoF({ ...SQ0, el: [58, 29], wr: [70, 29] }, { ...SQ1, el: [59, 50], wr: [71, 50] }) };
-  /* Soulevé de terre : barre au sol contre les tibias, dos plat, on se redresse en poussant les hanches. */
-  P.deadlift = { hi: ['hams', 'glutes', 'lats'], back: floor, frames: twoF({ head: [69, 45], sh: [60, 51], el: [60, 67], wr: [59, 84], hip: [38, 64], kn: [55, 76], an: [46, 94] }, { head: [46, 16], sh: [46, 27], el: [47, 44], wr: [49, 60], hip: [45, 58], kn: [46, 76] }),
-    dyn: j => plate(j.wr, 0) };
-  /* Soulevé de terre jambes tendues / roumain : genoux presque tendus, les hanches reculent, la barre glisse le long des jambes. */
-  P.rdl = { hi: ['hams', 'glutes'], back: floor, frames: twoF({ head: [46, 16], sh: [46, 27], el: [47, 44], wr: [49, 60], hip: [45, 58], kn: [46, 76], an: [46, 94] }, { head: [70, 42], sh: [61, 47], el: [57, 63], wr: [54, 79], hip: [36, 58], kn: [49, 76] }),
-    dyn: j => plate(j.wr, 0) };
-  /* Développé couché : barre descendue jusqu’au milieu de la poitrine, puis bras tendus à la verticale. */
-  const BENCH = r(24, 66, 56, 5, C.eq) + l([32, 71], [32, 95], 3) + l([72, 71], [72, 95], 3);
-  const BP0 = { head: [75, 58], sh: [64, 60], el: [54, 65], wr: [57, 49], hip: [36, 60], kn: [20, 64], an: [21, 90], chest: 0 };
-  const BP1 = { el: [62, 44], wr: [61, 28] };
-  P.bench_press = { hi: ['chest', 'triceps', 'delts'], back: BENCH, frames: twoF(BP0, BP1), dyn: j => plate(j.wr, 6) };
-  P.db_bench_press = { ...P.bench_press, dyn: dbs(false) };
-  P.close_grip_bench = { ...P.bench_press, hi: ['triceps', 'chest'] };
-  P.incline_db_press = { ...P.incline_smith, back: l([34, 76], [68, 48], 6, C.eq) + l([22, 77], [44, 77], 6, C.eq) + l([34, 78], [34, 94], 3), dyn: dbs(false) };
-  /* Pompes : corps gainé de la tête aux pieds, poitrine presque au sol, puis bras tendus. */
-  P.pushup = { hi: ['chest', 'triceps'], back: floor, frames: twoF({ head: [80, 57], sh: [70, 62], el: [70, 76], wr: [70, 90], hip: [46, 73], kn: [32, 80], an: [17, 89] }, { head: [80, 75], sh: [70, 79], el: [61, 74], hip: [46, 84], kn: [32, 87] }) };
-  /* Dips (triceps) : buste droit, coudes près du corps, descente jusqu’à ~90° au coude. */
-  P.dips = { hi: ['triceps', 'chest'], back: l([36, 60], [64, 60], 3.5, C.steel) + l([60, 60], [60, 98], 3, C.eq2),
-    frames: twoF({ head: [48, 22], sh: [47, 34], el: [47, 46], wr: [49, 58], hip: [46, 64], kn: [48, 80], an: [36, 88] }, { head: [50, 36], sh: [49, 48], el: [36, 50], hip: [47, 78], kn: [49, 94], an: [37, 102] }) };
-  /* Presse à cuisses inclinée : du genou plié vers la poitrine jusqu’aux jambes tendues (sans verrouiller). */
-  P.leg_press = { hi: ['quads', 'glutes'], back: l([14, 40], [40, 80], 7, C.eq) + l([40, 80], [52, 80], 6, C.eq),
-    frames: twoF({ head: [20, 39], sh: [26, 50], el: [32, 64], wr: [40, 70], hip: [40, 73], kn: [48, 52], an: [64, 58] }, { kn: [53, 60], an: [66, 46] }),
-    dyn: j => l(at(j.an, -6, -7), at(j.an, 7, 6), 5, C.eq) + l(at(j.an, 4, 2), [96, -20], 3, C.eq2) };
-  /* Leg extension : assis, le pied monte jusqu’à la jambe tendue. */
-  P.leg_extension = { hi: ['quads'], back: r(26, 16, 6, 50, C.eq) + r(30, 66, 30, 6, C.eq) + l([40, 72], [40, 95], 3),
-    frames: twoF({ head: [38, 20], sh: [38, 32], el: [41, 48], wr: [47, 62], hip: [37, 64], kn: [57, 66], an: [59, 88] }, { an: [78, 61] }),
-    dyn: j => r(j.an[0] - 3, j.an[1] - 1, 6, 6, C.eq, 3) };
-  /* Leg curl allongé : à plat ventre, le talon monte vers les fessiers. */
-  P.lying_leg_curl = { hi: ['hams'], box: [.86, 6, 8], back: r(10, 62, 72, 5, C.eq) + l([20, 67], [20, 100], 3) + l([70, 67], [70, 100], 3),
-    frames: [{ j: { head: [16, 53], sh: [27, 57], el: [20, 66], wr: [13, 70], hip: [56, 57], kn: [75, 58], an: [94, 59] } }, { j: { head: [16, 53], sh: [27, 57], el: [20, 66], wr: [13, 70], hip: [56, 57], kn: [75, 58], an: [64, 42] } }],
-    dyn: j => r(j.an[0] - 3, j.an[1] - 7, 6, 6, C.eq, 3) };
-  /* Leg curl assis : jambes tendues sur le rouleau, le talon descend sous le siège. */
-  P.seated_leg_curl = { hi: ['hams'], back: r(26, 16, 6, 50, C.eq) + r(30, 66, 30, 6, C.eq) + l([40, 72], [40, 95], 3) + r(46, 56, 14, 5, C.eq2),
-    frames: twoF({ head: [38, 20], sh: [38, 32], el: [41, 48], wr: [47, 62], hip: [37, 64], kn: [57, 66], an: [78, 63] }, { an: [52, 86] }),
-    dyn: j => r(j.an[0] - 3, j.an[1] + 2, 6, 6, C.eq, 3) };
-  /* Mollets debout : épaules sous les coussins, on monte sur la pointe des pieds. */
-  const toes = (j, far) => l(far.an, [far.an[0] + 7, 94.5], 4, C.far) + l(j.an, [j.an[0] + 7, 94.5], 4.5, C.body);
-  P.calf_raise = { hi: ['calves'], back: floor + r(56, 0, 6, 96, C.eq2),
-    frames: [{ j: { head: [46, 16], sh: [46, 27], el: [40, 37], wr: [47, 24], hip: [45, 58], kn: [46, 76], an: [46, 93] }, far: { sh: [44, 27], el: [38, 37], wr: [45, 24], hip: [43, 58], kn: [44, 76], an: [44, 93] } },
-      { j: { head: [47, 10], sh: [47, 21], el: [41, 31], wr: [48, 18], hip: [46, 52], kn: [47, 70], an: [48, 88] }, far: { sh: [45, 21], el: [39, 31], wr: [46, 18], hip: [44, 52], kn: [45, 70], an: [46, 88] } }],
-    dyn: (j, far) => toes(j, far) + r(j.sh[0] - 4, j.sh[1] - 7, 18, 5, C.eq, 2.5) + l([j.sh[0] + 12, j.sh[1] - 5], [57, j.sh[1] - 5], 3) };
-  /* Développé militaire debout : barre devant les épaules jusqu’aux bras tendus au-dessus de la tête. */
-  P.military_press = { hi: ['delts', 'triceps'], box: [.88, 6, 10], back: l([0, 97], [100, 97], 1.5, C.eq2),
-    frames: twoF({ head: [46, 19], sh: [46, 30], el: [52, 41], wr: [55, 30], hip: [45, 61], kn: [46, 79], an: [46, 97] }, { el: [49, 15], wr: [48, 0] }), dyn: j => plate(j.wr, 6) };
-  /* Développé épaules aux haltères (vue de face) : haltères à hauteur d’oreilles, jusqu’aux bras tendus. */
-  P.db_shoulder_press = { view: 'front', hi: ['delts', 'triceps'], box: [.9, 5, 9], back: r(44, 38, 12, 34, C.eq2) + r(34, 64, 32, 6, C.eq),
-    frames: two({ head: [50, 18], sh: [39, 31], el: [26, 38], wr: [27, 22], hip: [42, 62], kn: [38, 78], an: [38, 96] }, { el: [32, 14], wr: [37, -1] }),
-    dyn: j => db(j.wr) + db(mir(j.wr)) };
-  /* Curls debout : coudes collés au buste, seul l’avant-bras monte. */
-  const CURL0 = { ...STAND, el: [48, 45], wr: [51, 62] }, CURL1 = { wr: [57, 33] };
-  P.barbell_curl = { hi: ['biceps'], back: floor, frames: twoF(CURL0, CURL1), dyn: j => plate(j.wr, 5) };
-  P.db_curl = { ...P.barbell_curl, dyn: dbs(false) };
-  P.hammer_curl = { hi: ['biceps', 'forearms'], back: floor, frames: twoF(CURL0, CURL1), dyn: dbs(true) };
-  /* Rowing barre buste penché : dos presque parallèle au sol, la barre monte vers le bas de la poitrine. */
-  P.bent_row = { hi: ['lats', 'biceps'], back: floor, frames: twoF({ head: [74, 45], sh: [64, 50], el: [64, 66], wr: [64, 82], hip: [35, 56], kn: [43, 75], an: [40, 94] }, { el: [50, 40], wr: [57, 58] }),
-    dyn: j => plate(j.wr, 0) };
-  P.db_row = { ...P.bent_row, dyn: dbs(false) };
-  /* Fentes : pas en avant, les deux genoux descendent, buste droit. */
-  const LU0 = { head: [46, 16], sh: [46, 27], el: [47, 44], wr: [48, 60], hip: [45, 58], kn: [46, 76], an: [46, 94] };
-  P.lunge = { hi: ['quads', 'glutes'], back: floor,
-    frames: [{ j: LU0, far: { ...farOf(LU0) } },
-      { j: { ...ofs(LU0, 2, 1), kn: [60, 68], an: [60, 86] }, far: { ...farOf(ofs(LU0, 2, 1)), kn: [42, 77], an: [36, 94] } },
-      { j: { ...ofs(LU0, 4, 14), kn: [64, 74], an: [64, 94] }, far: { ...farOf(ofs(LU0, 4, 14)), hip: [47, 72], kn: [40, 92], an: [22, 94] } }],
-    dyn: dbs(true) };
-  /* Élévations latérales aux haltères (vue de face) : coudes légèrement fléchis, jusqu’à l’horizontale. */
-  P.side_lateral_raise = { view: 'front', hi: ['delts'], back: floor,
-    frames: two({ head: [50, 18], sh: [39, 31], el: [35, 46], wr: [35, 60], hip: [42, 62], kn: [41, 79], an: [41, 95] }, { el: [23, 34], wr: [10, 34] }), dyn: j => db(j.wr) + db(mir(j.wr)) };
-  /* Élévation frontale : bras presque tendu, l’haltère monte devant jusqu’à hauteur d’épaule. */
-  P.front_raise = { hi: ['delts'], back: floor, frames: twoF({ ...STAND, el: [47, 45], wr: [48, 61] }, { el: [63, 28], wr: [79, 28] }), dyn: dbs(false) };
-  /* Haussements d’épaules à la barre. */
-  P.barbell_shrug = { ...P.db_shrug, dyn: j => l([j.wr[0] - 10, j.wr[1]], [110 - j.wr[0], j.wr[1]], 3, C.steel) + r(j.wr[0] - 14, j.wr[1] - 7, 5, 14, C.eq, 2) + r(105 - j.wr[0], j.wr[1] - 7, 5, 14, C.eq, 2) };
-  /* Triceps à la poulie haute, barre droite. */
-  P.bar_pushdown = { ...P.rope_pushdown, dyn: j => cable([73, 13], j.wr) + l(at(j.wr, -5, 0), at(j.wr, 5, 0), 3, C.steel) };
-  /* Crunch au sol : pieds à plat, mains aux tempes, les épaules décollent. */
-  P.crunch = { hi: ['abs'], box: [.82, 9, 4], back: l([0, 95], [100, 95], 2, C.eq2),
-    frames: two({ head: [12, 84], sh: [22, 88], el: [12, 80], wr: [7, 86], hip: [50, 88], kn: [66, 70], an: [80, 90] }, { head: [18, 66], sh: [26, 74], el: [20, 62], wr: [12, 66] }) };
-  /* Pont fessier : couché, genoux pliés, les hanches montent jusqu’à l’alignement épaules-genoux. */
-  P.bridge = { hi: ['glutes', 'hams'], box: [.82, 9, 4], back: l([0, 95], [100, 95], 2, C.eq2),
-    frames: two({ head: [10, 86], sh: [21, 88], el: [32, 91], wr: [42, 91], hip: [50, 88], kn: [66, 70], an: [76, 90] }, { hip: [48, 74], kn: [68, 66] }) };
-  /* Relevé de jambes suspendu : bras tendus à la barre, jambes tendues montées à l’horizontale. */
-  P.hanging_leg_raise = { hi: ['abs'], back: l([20, 9], [80, 9], 3.5, C.steel),
-    frames: [{ j: { head: [52, 22], sh: [48, 32], el: [48, 21], wr: [49, 10], hip: [47, 63], kn: [47, 80], an: [47, 97] }, far: { sh: [46, 32], el: [46, 21], wr: [47, 10], hip: [45, 63], kn: [44, 80], an: [44, 97] } },
-      { j: { head: [53, 22], sh: [48, 32], el: [48, 21], wr: [49, 10], hip: [44, 62], kn: [62, 60], an: [80, 58] }, far: { sh: [46, 32], el: [46, 21], wr: [47, 10], hip: [42, 62], kn: [60, 61], an: [78, 60] } }] };
-  /* Écarté à la poulie vis-à-vis : poulies hautes, les mains se rejoignent devant le bassin. */
-  P.cable_crossover = { view: 'front', hi: ['chest'], back: r(0, 0, 6, 100, C.eq2) + r(94, 0, 6, 100, C.eq2) + pulley([7, 8]) + pulley([93, 8]),
-    frames: two({ head: [50, 18], sh: [39, 31], el: [24, 30], wr: [12, 22], hip: [42, 62], kn: [41, 79], an: [41, 96] }, { el: [33, 47], wr: [45, 58] }),
-    dyn: j => cable([8, 10], j.wr) + cable([92, 10], mir(j.wr)) + handle(j.wr) + handle(mir(j.wr)) };
+  /* Triceps à la poulie haute : coude fixe contre le buste, seul l’avant-bras descend. */
+  const PUSH = two({ ...ST, to: 173, a: [2, 118] }, { a: [2, 6] });
+  P.rope_pushdown = { hi: ['triceps'], back: [post(78), floor, pulley([74, 8])], k: PUSH, mid: j => cable([73, 10], j.wr), front: rope };
+  P.rope_pushdown_one = { hi: ['triceps'], back: P.rope_pushdown.back, k: PUSH, f: two({ a: [-6, 10] }, {}), mid: j => cable([73, 10], j.wr), front: j => grip(j.wr, 90) };
+  P.bar_pushdown = { ...P.rope_pushdown, front: j => grip(j.wr, 90) };
+  /* Développé incliné : dos à 40°, mains du haut de la poitrine aux bras tendus, trajectoire verticale. */
+  const INC = { hip: [58, 73], to: 230, k: [77, 91], w: [45, 46] };
+  const incBench = [pad([58, 73], 230), l([56, 83], [68, 83], 5.5), l([46, 78], [46, FL], 3), l([62, 84], [62, FL], 3), floor];
+  P.incline_smith = { hi: ['chest', 'triceps', 'delts'], back: [l([45, -10], [45, FL], 3, C.eq2), incBench], k: two(INC, { w: [45, 27.8] }), mid: j => plate(j.wr) };
+  P.incline_db_press = { hi: P.incline_smith.hi, back: incBench, k: two(INC, { w: [41, 26.5] }), behind: (j, f) => dbEnd(f.wr), front: j => dbEnd(j.wr) };
+  /* Presse pectoraux assise : poignées près de la poitrine, puis bras tendus devant. */
+  P.chest_press = { hi: ['chest', 'triceps'], back: [post(80), chair], k: two({ ...SEAT, w: [43, 53] }, { w: [63, 50] }), mid: j => l(at(j.wr, 1, 0), [83, 36], 2.6), front: j => grip(j.wr) };
+  /* Butterfly : avant-bras contre les coussins, les bras se referment devant la poitrine (vus de face). */
+  P.pec_deck = { view: 'front', thl: 11, hi: ['chest', 'delts'], back: fchair, k: two({ ...FSEAT, a: [94, 180], az: 0 }, { az: 100 }), front: (j, f) => [j, { el: mir(f.el), wr: mir(f.wr) }].map(q => l(at(q.el, 0, -3), at(q.wr, 0, 2), 6)) };
+  /* Traction : bras tendus, puis menton au-dessus de la barre ; les mains ne bougent pas. */
+  P.pull_up = { view: 'front', hi: ['lats', 'biceps'], box: [.8, 10, 11], back: l([-10, 10], [110, 10], 3.2, C.steel), k: two({ y: 34.8, l: [3, -6], w: [25.5, 10] }, { y: 15 }) };
+  /* Muscle-up (de profil) : suspendu, tirage, passage au-dessus de la barre, appui bras tendus. */
+  P.muscle_up = { hi: ['lats', 'triceps', 'chest'], box: [.64, 18, 5], back: [l([50, 50], [66, 44], 2, C.eq2), l([66, 44], [66, 170], 3, C.eq2)], front: [o([50, 50], 4, C.bg), o([50, 50], 3.2, C.steel)],
+    k: [{ sh: [45, 78], to: 180, w: [50, 50], l: [4, -6] }, { sh: [38, 61], to: 190, w: [50, 50], l: [20, 4] }, { sh: [40, 43], to: 176, w: [50, 50], l: [14, 0] }, { sh: [47, 22], to: 173, w: [50, 50], l: [4, -4] }] };
+  /* Élévations latérales : les bras montent jusqu’à l’horizontale. */
+  P.lateral_raise = { view: 'front', thl: 11, hi: ['delts'], back: fchair, k: two({ ...FSEAT, a: [12, 12] }, { a: [90, 90] }), front: (j, f) => [j, { el: mir(f.el) }].map(q => o(q.el, 4.2, C.eq)) };
+  P.side_lateral_raise = { view: 'front', hi: ['delts'], back: floor, k: two({ ...FS, a: [9, 13] }, { a: [86, 94] }), front: (j, f) => [dbEnd(j.wr), dbEnd(mir(f.wr))] };
+  P.lateral_raise_cable_one = { view: 'front', hi: ['delts'], back: [post(90), floor, pulley([88, 89])], k: two({ ...FS, a: [3, -30] }, { a: [86, 88] }), rest: [7, 4], mid: j => cable([87, 88], j.wr), front: j => grip(j.wr, 90) };
+  /* Tirage vertical : la barre descend du haut jusqu’au haut de la poitrine. */
+  P.lat_pulldown = { view: 'front', thl: 11, hi: ['lats', 'biceps'], back: [r(36, 69, 28, 6), l([50, 75], [50, FL], 3), floor], k: two({ ...FSEAT, w: [22, 12.5] }, { w: [22, 38] }), mid: j => [cable([50, -20], [50, j.wr[1]]), l([j.wr[0] - 5, j.wr[1] + 2], [j.wr[0], j.wr[1]], 2.8, C.steel), l([j.wr[0], j.wr[1]], [100 - j.wr[0], j.wr[1]], 2.8, C.steel), l([100 - j.wr[0], j.wr[1]], [105 - j.wr[0], j.wr[1] + 2], 2.8, C.steel)] };
+  /* Crunch machine : le buste s’enroule, les genoux montent. */
+  P.crunch_machine = { hi: ['abs'], back: chair, k: two({ hip: [36, 73], to: 181, cv: 0, a: [98, 205], l: [92, 2] }, { to: 178, cv: 52, a: [48, 155], l: [112, 22] }), mid: j => l(at(j.an, 1, -5), at(j.an, 5, -4), 5), front: j => grip(j.wr) };
+  /* Crunch à la poulie, à genoux : hanches fixes, le dos s’enroule, les coudes vont vers les cuisses. */
+  P.cable_crunch = { hi: ['abs'], box: [.94, 3, 5], back: [post(90), floor, pulley([86, 8])], k: two({ hip: [46, 73], to: 172, cv: 0, a: [84, 205], l: [0, -88], ft: -80 }, { to: 150, cv: 72, a: [-8, 113] }), mid: j => cable([85, 10], j.wr) };
+  /* Curls : coude fixe, seul l’avant-bras monte. */
+  const CURL = two({ ...ST, a: [2, 10] }, { a: [6, 138] }), low = [post(80), floor, pulley([77, 89])];
+  P.cable_hammer_curl = { hi: ['biceps', 'forearms'], back: low, k: CURL, mid: j => cable([76, 88], j.wr), front: rope };
+  P.cable_curl = { hi: ['biceps'], back: low, k: CURL, mid: j => cable([76, 88], j.wr), front: j => grip(j.wr, j.ang.f + 90) };
+  P.cable_curl_one = { ...P.cable_curl, f: two({ a: [-6, 8] }, {}) };
+  P.barbell_curl = { hi: ['biceps'], back: floor, k: CURL, mid: j => plate(j.wr) };
+  P.db_curl = { hi: ['biceps'], back: floor, k: CURL, behind: (j, f) => dbEnd(f.wr), front: j => dbEnd(j.wr) };
+  P.hammer_curl = { hi: ['biceps', 'forearms'], back: floor, k: CURL, behind: (j, f) => dbSide(f.wr, f.ang.f + 90), front: j => dbSide(j.wr, j.ang.f + 90) };
+  /* Curl incliné alterné : un bras monte pendant que l’autre descend. */
+  P.incline_db_curl = { hi: ['biceps'], back: [pad([48, 73], 212), l([46, 83], [60, 83], 5.5), l([50, 84], [50, FL], 3), floor], k: two({ hip: [48, 73], to: 212, k: [68, 91], a: [0, 6] }, { a: [4, 134] }), f: two({ a: [4, 134] }, { a: [0, 6] }), behind: (j, f) => dbEnd(f.wr), front: j => dbEnd(j.wr) };
+  P.preacher_curl = { hi: ['biceps'], back: [r(26, 80, 24, 5), l([36, 85], [36, FL], 3), floor], k: two({ hip: [36, 73], to: 176, k: [58, 91], a: [50, 56] }, { a: [50, 172] }), mid: j => [l([60, 62], [60, FL], 3), l(at(go(j.sh, 50, 4), -5, 6.5), at(go(j.sh, 50, 20), -5, 6.5), 5.5)], front: j => grip(j.wr, j.ang.f + 90) };
+  /* Haussements d’épaules : bras tendus, seules les épaules montent. */
+  P.db_shrug = { view: 'front', trapUp: true, hi: ['traps'], back: floor, k: two({ ...FS, up: -1, a: [8, 3] }, { up: 5 }), front: (j, f) => [dbSide(j.wr, 0), dbSide(mir(f.wr), 0)] };
+  P.barbell_shrug = { ...P.db_shrug, front: j => { const x = j.wr[0], y = j.wr[1]; return [l([x - 9, y], [109 - x, y], 2.6, C.steel), r(x - 13, y - 8, 4.5, 16), r(108.5 - x, y - 8, 4.5, 16)]; } };
+  /* Face pull : coudes hauts, les mains viennent vers le visage pendant que les coudes s’ouvrent. */
+  P.face_pull = { hi: ['delts', 'traps'], back: [post(84), floor, pulley([81, 20])], k: two({ ...ST, hip: [40, 56], a: [92, 95], az: 0 }, { a: [94, 112], az: 108 }), mid: j => cable([80, 20], j.wr), front: rope };
+  /* Développés au-dessus de la tête. */
+  P.shoulder_press_machine = { hi: ['delts', 'triceps'], back: chair, k: two({ ...SEAT, w: [47, 40] }, { w: [42, 16.2] }), front: j => grip(j.wr, 90) };
+  P.smith_ohp = { hi: ['delts', 'triceps'], back: [l([46, -10], [46, FL], 3, C.eq2), chair], k: two({ ...SEAT, w: [46, 40] }, { w: [46, 17.6] }), mid: j => plate(j.wr) };
+  P.military_press = { hi: ['delts', 'triceps'], box: [.86, 7, 12], back: floor, k: [{ ...ST, w: [56, 29] }, { ...ST, w: [54, 12] }, { ...ST, w: [47, -1] }], mid: j => plate(j.wr) };
+  P.db_shoulder_press = { view: 'front', thl: 11, hi: ['delts', 'triceps'], back: fchair, k: two({ ...FSEAT, w: [24.5, 30] }, { w: [35, 7.8] }), front: (j, f) => [dbSide(j.wr, 90), dbSide(mir(f.wr), 90)] };
+  /* Tirage horizontal : on se redresse et la poignée vient au ventre, coudes le long du corps. */
+  P.seated_row = { hi: ['lats', 'biceps'], back: [r(18, 81, 34, 5), l([30, 86], [30, FL], 3), floor, post(86), pulley([84, 62]), l([74.5, 64], [70, 86], 4)], k: two({ hip: [30, 74], to: 168, k: [65, 80], ft: 158, w: [63, 57] }, { to: 182, w: [40, 62] }), mid: j => cable([83, 62], j.wr), front: j => grip(j.wr) };
+  /* Pullover à la poulie : bras presque tendus, des yeux jusqu’aux cuisses. */
+  P.straight_arm_pulldown = { hi: ['lats'], back: [post(86), floor, pulley([83, 5])], k: two({ hip: [38, 56.5], to: 158, k: [42, 92], a: [112, 124] }, { a: [6, 18] }), mid: j => cable([82, 7], j.wr), front: j => grip(j.wr, j.ang.f + 90) };
+  /* Squat : hanches en arrière, cuisses à l’horizontale, pieds à plat, barre au-dessus du milieu du pied. */
+  const SQ = two({ ...ST, a: [-14, 146] }, { hip: [29.5, 75], to: 149, a: [-30, 130] });
+  P.squat = { hi: ['quads', 'glutes'], back: floor, k: SQ, mid: j => plate(at(j.sh, -3.5, -2), 7.5) };
+  P.smith_squat = { ...P.squat, back: [l([42, -10], [42, FL], 3, C.eq2), floor] };
+  P.bodyweight_squat = { hi: ['quads', 'glutes'], back: floor, k: two({ ...ST, a: [6, 14] }, { hip: [29.5, 75], to: 146, a: [88, 92] }) };
+  /* Soulevé de terre : barre contre les jambes, dos plat. */
+  const LOCK = { hip: [44, 55.7], to: 178, k: [44, 92], w: [48.5, 55.5] };
+  P.deadlift = { hi: ['hams', 'glutes', 'lats'], back: floor, k: two({ hip: [25, 70], to: 118, k: [44, 92], w: [50.5, 85.5] }, LOCK), mid: j => plate(j.wr, 9) };
+  P.rdl = { hi: ['hams', 'glutes'], back: floor, k: two(LOCK, { hip: [31, 59], to: 113, w: [51.5, 75.5] }), mid: j => plate(j.wr, 9) };
+  /* Développé couché : la barre descend sur la poitrine puis remonte, bras tendus. */
+  const BP = { hip: [63, 61], to: 270, k: [75, 91], w: [42, 49.5], fx: 1.6, fy: -1.6 }, bench = [l([19, 70.5], [66, 70.5], 5.5), l([26, 72], [26, FL], 3), l([60, 72], [60, FL], 3), floor];
+  P.bench_press = { hi: ['chest', 'triceps', 'delts'], back: bench, k: two(BP, { w: [37, 32.6] }), mid: j => plate(j.wr) };
+  P.db_bench_press = { hi: P.bench_press.hi, back: bench, k: P.bench_press.k, behind: (j, f) => dbEnd(f.wr), front: j => dbEnd(j.wr) };
+  P.close_grip_bench = { ...P.bench_press, hi: ['triceps', 'chest'], k: two({ ...BP, w: [45, 50] }, { w: [37, 32.6] }) };
+  /* Pompes : corps droit, mains et pieds fixes. */
+  P.pushup = { hi: ['chest', 'triceps'], box: [.88, 8, 0], back: floor, k: two({ sh: [69, 64.6], to: 111.5, hd: 106, w: [71, 92.6], k: [8.6, 89], ft: 24 }, { sh: [73.4, 83], to: 95, hd: 92 }) };
+  /* Dips : mains fixes, coudes vers l’arrière jusqu’à l’angle droit. */
+  P.dips = { hi: ['triceps', 'chest'], back: [l([24, 59.5], [66, 59.5], 3.2, C.steel), l([62, 60], [62, FL], 3, C.eq2), floor], k: two({ sh: [47, 30.2], to: 175, w: [49, 58], l: [12, -64] }, { sh: [52, 44], to: 160, l: [4, -80] }) };
+  /* Presse à cuisses : la plateforme coulisse sur son axe, dos calé. */
+  P.leg_press = { hi: ['quads', 'glutes'], box: [.9, 9, 5], back: [pad([36, 77], 224, 44), l([32, 86], [46, 86], 5.5), l([36, 88], [36, FL], 3), floor, l([56, 57], [112, 1], 3, C.eq2)], k: two({ hip: [36, 77], to: 224, k: [51, 62], ft: 212, a: [34, 62] }, { k: [61, 52] }), mid: j => { const c = go(j.an, 135, 5); return [l(go(c, 225, 11), go(c, 45, 9), 4.5), l(c, go(c, 135, 10), 5, C.eq2)]; } };
+  P.leg_extension = { hi: ['quads'], back: chair, k: two({ ...SEAT, k: undefined, l: [90, -4], a: [10, 40] }, { l: [90, 84] }), front: j => o(go(j.an, j.ang.s + 90, 5), 3.4, C.eq, C.steel) };
+  P.seated_leg_curl = { hi: ['hams'], back: chair, k: two({ ...SEAT, k: undefined, l: [90, 84], a: [10, 40] }, { l: [90, -20] }), front: j => o(go(j.an, j.ang.s - 90, 5), 3.4, C.eq, C.steel) };
+  P.lying_leg_curl = { hi: ['hams'], box: [.92, 5, -4], back: [l([24, 71], [84, 71], 5.5), l([32, 72], [32, FL], 3), l([76, 72], [76, FL], 3), floor], k: two({ hip: [43, 62], to: 90, a: [22, 60], l: [-90, -92], fx: 1.6, fy: -1.6 }, { l: [-90, -205] }), front: j => o(go(j.an, j.ang.s - 90, 5), 3.4, C.eq, C.steel) };
+  /* Mollets debout : la pointe reste au sol, le talon monte. */
+  P.calf_raise = { hi: ['calves'], back: [post(62), floor], k: two({ hip: [43.6, 56], to: 179, k: [43.2, 92], ft: 76, a: [30, 150] }, { hip: [47.8, 50.8], k: [47.4, 86.8], ft: 27 }), mid: j => [l(at(j.sh, 7, -5), [64, j.sh[1] - 5], 3), l(at(j.sh, -3, -5), at(j.sh, 8, -5), 4)] };
+  /* Rowing buste penché : dos fixe, la barre monte vers le bas de la poitrine. */
+  const ROW = two({ hip: [31, 58.5], to: 110, k: [42, 92], w: [59, 77] }, { w: [51, 62] });
+  P.bent_row = { hi: ['lats', 'biceps'], back: floor, k: ROW, mid: j => plate(j.wr, 8) };
+  P.db_row = { hi: P.bent_row.hi, back: floor, k: ROW, behind: (j, f) => dbSide(f.wr, 90), front: j => dbSide(j.wr, 90) };
+  /* Fentes : un pas en avant, l’autre pointe reste au sol, les deux genoux fléchissent. */
+  P.lunge = { hi: ['quads', 'glutes'], back: floor, k: [{ hip: [32, 56], to: 178, k: [32, 92], ft: 76, a: [2, 6] }, { hip: [42, 60], to: 178, k: [56, 85], ft: 82, a: [2, 6] }, { hip: [49, 71], to: 177, k: [67, 92], ft: 76, a: [2, 6] }],
+    f: [{ k: [32, 92.6], ft: 76 }, { k: [33.6, 89.4], ft: 50 }, { k: [35.6, 87.2], ft: 28 }], behind: (j, f) => dbSide(f.wr, 90), front: j => dbSide(j.wr, 90) };
+  P.front_raise = { hi: ['delts'], back: floor, k: two({ ...ST, a: [4, 10] }, { a: [88, 93] }), behind: (j, f) => dbEnd(f.wr), front: j => dbEnd(j.wr) };
+  /* Crunch au sol : seules les épaules décollent, pieds à plat. */
+  P.crunch = { hi: ['abs'], box: [.96, 0, -12], back: floor, k: two({ hip: [57, 88], to: 270, cv: 0, hd: 262, l: [138, 32], ft: 80, a: [190, 316], fx: 1.6, fy: -1.2 }, { cv: 48, hd: 205, a: [142, 268] }) };
+  /* Pont fessier : épaules et pieds au sol, les hanches montent. */
+  P.bridge = { hi: ['glutes', 'hams'], box: [.96, 0, -12], back: floor, k: two({ sh: [27, 88], to: 270, hd: 268, k: [79, 91], a: [84, 90], fx: 1.6, fy: -1.2 }, { to: 299 }) };
+  P.hanging_leg_raise = { hi: ['abs'], box: [.88, 8, 4], back: l([20, 8], [80, 8], 3.2, C.steel), k: two({ sh: [47, 36.6], to: 180, w: [50, 8.4], l: [2, -3] }, { to: 194, l: [92, 88] }) };
+  /* Vis-à-vis : bras presque tendus, les mains se rejoignent devant le bassin (vues de face). */
+  P.cable_crossover = { view: 'front', hi: ['chest'], back: [r(-1, -20, 6, 140, C.eq2), r(95, -20, 6, 140, C.eq2), floor, pulley([7, 8]), pulley([93, 8])], k: two({ ...FS, a: [92, 108], az: 0 }, { a: [40, 34], az: 122 }), mid: (j, f) => [cable([8, 10], j.wr), cable([92, 10], mir(f.wr))], front: (j, f) => [grip(j.wr), grip(mir(f.wr))] };
+  for (const p of Object.values(P)) for (const z of p.k) if (z.k === undefined) delete z.k;
 
   /* Exercices du catalogue → mouvement (noms exacts du catalogue et de l’import Hevy). */
   const BY_NAME = {
@@ -1353,25 +1325,31 @@ window.FIG = (() => {
     'Dumbbell Lunges': 'lunge', 'Side Lateral Raise': 'side_lateral_raise', 'Front Dumbbell Raise': 'front_raise', 'Barbell Shrug': 'barbell_shrug', 'Triceps Pushdown': 'bar_pushdown',
     'Crunches': 'crunch', 'Butt Lift (Bridge)': 'bridge', 'Hanging Leg Raise': 'hanging_leg_raise', 'Cable Crossover': 'cable_crossover', 'Chin-Up': 'pull_up',
   };
-  const cache = {};
-  /* Anime une illustration : départ → fin (1,1 s), pause, retour contrôlé (1,5 s), pause. */
+  const cache = {}, clock = {};
+  /* Anime une illustration : pause au départ, aller, pause, retour contrôlé. La boucle repart exactement d’où elle finit.
+     Si l’écran se redessine (synchronisation, réglage), le mouvement continue là où il en était. */
+  const T = [500, 1300, 400, 1700], TOTAL = T.reduce((a, b) => a + b), ease = x => (1 - Math.cos(Math.PI * x)) / 2;
+  function phase(ms) { let m = ((ms % TOTAL) + TOTAL) % TOTAL; if (m < T[0]) return 0; m -= T[0]; if (m < T[1]) return ease(m / T[1]); m -= T[1]; if (m < T[2]) return 1; return 1 - ease((m - T[2]) / T[3]); }
   function mount(el, key) {
     const p = P[key]; if (!p || !el) return;
-    el.innerHTML = frame(draw(p, 0)); const g = el.querySelector('.fig-g');
+    el.innerHTML = frame(p);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const T = [1100, 350, 1500, 450], total = T.reduce((a, b) => a + b), ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
-    let t0 = 0;
+    const nodes = [...el.querySelector('.fig-g').children]; let prev = shapes(p, 0), last = 0;
+    const c = clock[key] = clock[key] && performance.now() - clock[key].seen < 600 ? clock[key] : { t0: performance.now(), seen: 0 };
     const step = now => {
-      if (!el.isConnected) return; if (!t0) t0 = now;
-      let m = (now - t0) % total, v;
-      if (m < T[0]) v = ease(m / T[0]); else if ((m -= T[0]) < T[1]) v = 1; else if ((m -= T[1]) < T[2]) v = 1 - ease(m / T[2]); else v = 0;
-      g.innerHTML = draw(p, v); requestAnimationFrame(step);
+      if (!el.isConnected) return;
+      requestAnimationFrame(step);
+      c.seen = now; const v = phase(now - c.t0); if (v === last) return; last = v;
+      const S = shapes(p, v);
+      for (let i = 0; i < S.length; i++) { const a = S[i][1], b = prev[i][1]; for (const k in a) if (a[k] !== b[k]) nodes[i].setAttribute(k, a[k]); }
+      prev = S;
     };
     requestAnimationFrame(step);
   }
   return {
-    poses: P, frame: (key, t) => (P[key] ? frame(draw(P[key], t)) : ''),
-    svg: key => (P[key] ? (cache[key] = cache[key] || frame(draw(P[key], 0))) : ''),
+    poses: P, joints, phase, total: TOTAL, bones: L,
+    frame: (key, t) => { const p = P[key]; if (!p) return ''; const b = p.box || [1, 0, 0]; return frame(p).replace(/(<g class="fig-g"[^>]*>)[\s\S]*?<\/g>/, (m, g) => g + str(shapes(p, t)) + '</g>'); },
+    svg: key => (P[key] ? (cache[key] = cache[key] || frame(P[key])) : ''),
     forName: name => BY_NAME[name] || '',
     names: () => Object.keys(BY_NAME),
     mount,
@@ -3166,48 +3144,48 @@ function introSource() {
   if (names.length === 2 && (names[0].slice(0, 2) + names[1].slice(0, 2)) === 'FAAB') return { lines: names, keys: [[0, 0], [0, 1], [1, 0], [1, 1]] };
   return { lines: SLOGAN.map(w => w.toUpperCase()), keys: [[0, 0], [1, 0], [2, 0], [3, 0]] };
 }
+/* Une seule ligne de temps, calculée d’avance et confiée au navigateur (opacité et déplacement uniquement) :
+   aucun saut si le téléphone est occupé au démarrage. Les lettres clés gardent leur taille et restent
+   les mêmes du prénom au mot final. */
+const INTRO = { fade: 950, move: 1250, moveDur: 900, track: 1900, slogan: 2450, end: 4300 };
 function playIntro() {
-  try { if (navigator.webdriver || sessionStorage.getItem('faab-intro')) return; sessionStorage.setItem('faab-intro', '1'); } catch (e) { return; }
+  try { if (navigator.webdriver && !window.FAAB_TEST) return; if (sessionStorage.getItem('faab-intro')) return; sessionStorage.setItem('faab-intro', '1'); } catch (e) { return; }
+  document.querySelectorAll('.intro').forEach(x => x.remove());
   const src = introSource(), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const el = document.createElement('div'); el.className = 'intro'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `<div class="i-src">${src.lines.map((w, l) => `<div class="i-line">${[...w].map((c, k) => `<span data-l="${l}" data-k="${k}">${esc(c)}</span>`).join('')}</div>`).join('')}</div>
-    <div class="i-word">${[...'FAABTRACK'].map((c, k) => `<span data-w="${k}">${c}</span>`).join('')}</div>
+  el.innerHTML = `<div class="i-halo"></div><div class="i-src">${src.lines.map((w, l) => `<div class="i-line">${[...w].map((c, k) => `<span data-l="${l}" data-k="${k}">${esc(c)}</span>`).join('')}</div>`).join('')}</div>
+    <div class="i-word">${[...'FAABTRACK'].map((c, k) => `<span data-w="${k}">${c}</span>`).join('')}</div><div class="i-rule"></div>
     <div class="i-slogan">${SLOGAN.map(w => `<span><b>${w[0]}</b>${w.slice(1)}</span>`).join('<i>·</i>')}</div>`;
   document.body.appendChild(el);
   let done = false;
-  const finish = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 520); };
+  const finish = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 480); };
   el.addEventListener('click', finish);
-  const word = [...el.querySelectorAll('[data-w]')], slogan = el.querySelector('.i-slogan');
   if (reduce || !el.animate) { el.classList.add('static'); setTimeout(finish, 1400); return; }
-  const letters = [...el.querySelectorAll('[data-l]')], keyEls = src.keys.map(([l, k]) => el.querySelector(`[data-l="${l}"][data-k="${k}"]`));
-  const ease = 'cubic-bezier(.2,.8,.2,1)';
-  letters.forEach((s, n) => s.animate([{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 520, delay: 60 + n * 28, easing: ease, fill: 'both' }));
-  word.forEach(s => { s.style.opacity = 0; });
-  setTimeout(() => {
-    if (done) return;
-    letters.filter(s => !keyEls.includes(s)).forEach((s, n) => s.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(8px)', transform: 'scale(.8)' }], { duration: 380, delay: n * 12, easing: 'ease-in', fill: 'forwards' }));
-    keyEls.forEach(s => s.classList.add('gold'));
-  }, 1000);
-  setTimeout(() => {
-    if (done) return;
-    keyEls.forEach((s, n) => {
-      const a = s.getBoundingClientRect(), b = word[n].getBoundingClientRect();
-      const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2), k = b.height / a.height;
-      /* D’abord un glissé horizontal jusqu’à sa colonne, puis la fusion verticale : les lettres ne se croisent jamais. */
-      s.animate([{ transform: 'none', offset: 0 }, { transform: `translate(${dx}px,0) scale(${(1 + k) / 2})`, offset: .55 }, { transform: `translate(${dx}px,${dy}px) scale(${k})`, offset: 1 }], { duration: 760, easing: ease, fill: 'forwards' });
-    });
-  }, 1450);
-  setTimeout(() => {
-    if (done) return;
-    keyEls.forEach(s => { s.style.visibility = 'hidden'; });
-    word.slice(0, 4).forEach(s => { s.style.opacity = 1; s.classList.add('gold'); });
-    word.slice(4).forEach((s, n) => s.animate([{ opacity: 0, transform: 'translateX(18px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 420, delay: n * 55, easing: ease, fill: 'forwards' }));
-    el.classList.add('formed');
-  }, 2260);
-  setTimeout(() => { if (!done) slogan.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: ease, fill: 'forwards' }); }, 2850);
-  setTimeout(finish, 4400);
+  const $1 = q => el.querySelector(q), word = [...el.querySelectorAll('[data-w]')], letters = [...el.querySelectorAll('[data-l]')];
+  const keyEls = src.keys.map(([l, k]) => $1(`[data-l="${l}"][data-k="${k}"]`));
+  const out = 'cubic-bezier(.22,.8,.24,1)', run = (n, frames, delay, duration, easing = out) => n.animate(frames, { delay, duration, easing, fill: 'both' });
+  const E = INTRO, gold = getComputedStyle(document.documentElement).getPropertyValue('--curve').trim() || '#cdbb8e', smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * x * (x * (6 * x - 15) + 10); };
+  /* 1. Les prénoms (ou le slogan) apparaissent. 2. Les autres lettres s’effacent, les lettres clés deviennent dorées. */
+  const gap = Math.min(28, 420 / letters.length);
+  const rest = keyEls.map((s, n) => { const a = s.getBoundingClientRect(), b = word[n].getBoundingClientRect(); return [b.left - a.left, b.top - a.top]; });
+  letters.forEach((s, n) => {
+    const t0 = 40 + n * gap, k = keyEls.indexOf(s), rise = 'translate3d(0,12px,0)', zero = 'translate3d(0,0,0)';
+    if (k < 0) { const T = E.fade + 330, x = v => Math.min(1, v / T); s.animate([{ opacity: 0, transform: rise, offset: 0, easing: 'linear' }, { opacity: 0, transform: rise, offset: x(t0), easing: out }, { opacity: 1, transform: zero, offset: x(t0 + 460), easing: 'linear' }, { opacity: 1, transform: zero, offset: x(E.fade), easing: 'ease-in-out' }, { opacity: 0, transform: zero, offset: 1 }], { duration: T, fill: 'both' }); return; }
+    /* 3. Trajet : la lettre glisse vers sa colonne, puis rejoint la ligne. Départ et arrivée en douceur. */
+    const T = E.move + E.moveDur, [dx, dy] = rest[k], F = [{ opacity: 0, transform: rise, offset: 0, easing: 'linear' }, { opacity: 0, transform: rise, offset: t0 / T, easing: out }, { opacity: 1, transform: zero, offset: (t0 + 460) / T, easing: 'linear' }];
+    for (let i = 0; i <= 24; i++) { const q = i / 24; F.push({ opacity: 1, transform: `translate3d(${(dx * smooth(q / .8)).toFixed(2)}px,${(dy * smooth((q - .2) / .8)).toFixed(2)}px,0)`, offset: Math.min(1, (E.move + q * E.moveDur) / T), easing: 'linear' }); }
+    s.animate(F, { duration: T, fill: 'both' });
+    run(s, [{ color: '#fff' }, { color: gold }], E.fade, 380, 'ease-in-out');
+  });
+  run($1('.i-halo'), [{ opacity: 0 }, { opacity: 1 }], E.fade, 1100, 'ease-in-out');
+  /* 4. TRACK complète le mot, le filet s’ouvre, puis le slogan. */
+  word.slice(0, 4).forEach(s => { s.style.opacity = 0; });
+  word.slice(4).forEach((s, n) => run(s, [{ opacity: 0, transform: 'translate3d(14px,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], E.track + n * 55, 440));
+  run($1('.i-rule'), [{ transform: 'scaleX(0)', opacity: 0 }, { transform: 'scaleX(1)', opacity: 1 }], E.track + 250, 800);
+  const last = run($1('.i-slogan'), [{ opacity: 0, transform: 'translate3d(0,8px,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], E.slogan, E.end - E.slogan, 'cubic-bezier(.1,.9,.1,1)');
+  last.onfinish = finish; setTimeout(finish, E.end + 1500);
 }
-setTimeout(playIntro, 0);
+playIntro();   /* tout de suite, avant le premier affichage de l’accueil */
 
 /* Réglage : prénoms de l’animation (gardés dans le journal de l’appareil, jamais dans le code). */
 const settingsBeforeIntro = SCREENS.settings;
