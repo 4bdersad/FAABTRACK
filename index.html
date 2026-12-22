@@ -567,6 +567,9 @@ h1 span, .big { letter-spacing: -.4px; }
 .okbtn.done { color: var(--curve); }
 .thumb.fig { background: none; border-radius: 50%; } .thumb.fig svg { width: 100%; height: 100%; }
 .visual-fig { width: min(62vw, 240px); margin: 6px auto 4px; } .visual-fig svg { width: 100%; height: auto; display: block; }
+.restflash { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 6px; background: radial-gradient(70% 50% at 50% 50%, rgba(205,187,142,.38), rgba(0,0,0,.78)); animation: restflash 2.6s ease forwards; }
+.restflash b { font-size: 34px; font-weight: 800; letter-spacing: .5px; color: #fff; } .restflash span { color: var(--curve); font-size: 18px; font-weight: 600; }
+@keyframes restflash { 0% { opacity: 0; } 8%, 22% { opacity: 1; } 15% { opacity: .55; } 75% { opacity: 1; } 100% { opacity: 0; } }
 
 </style>
 </head>
@@ -2833,8 +2836,24 @@ A_.restMenu = x => {
   ]);
 };
 const REST = { end: 0, total: 0, h: 0, el: null, label: '' };
+/* Son de fin de repos. Sur iPhone, Safari ne permet pas la vibration et ne joue un son que si l’audio
+   a été « déverrouillé » par un geste : on le prépare au moment où la série est cochée. */
+let restAudio = null;
+function audioUnlock() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    restAudio = restAudio || new (window.AudioContext || window.webkitAudioContext)();
+    if (restAudio.state === 'suspended') restAudio.resume();
+    const b = restAudio.createBuffer(1, 1, 22050), src = restAudio.createBufferSource(); src.buffer = b; src.connect(restAudio.destination); src.start(0);
+  } catch (e) { }
+}
+function beep() {
+  const ac = restAudio; if (!ac) return;
+  try { if (ac.state === 'suspended') ac.resume(); [0, .22, .44].forEach((d, k) => { const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + d; o.frequency.value = k === 2 ? 1175 : 880; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.35, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .18); o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + .2); }); } catch (e) { }
+}
 function restStart(sec, label) {
   if (!sec) return;
+  audioUnlock();
   REST.total = sec; REST.end = Date.now() + sec * 1000; REST.label = label || '';
   if (!REST.el) { REST.el = document.createElement('div'); REST.el.className = 'restbar'; REST.el.setAttribute('role', 'timer'); document.body.appendChild(REST.el); REST.el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.r; if (k === 'skip') restEnd(true); else { REST.end += +k * 1000; REST.total = Math.max(REST.total + +k, 1); restTick(); } }); }
   clearInterval(REST.h); REST.h = setInterval(restTick, 250); restTick();
@@ -2849,7 +2868,9 @@ function restEnd(quiet) {
   clearInterval(REST.h); REST.h = 0; if (REST.el) { REST.el.remove(); REST.el = null; }
   if (quiet) return;
   try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch (e) { }
-  try { const ac = new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(.25, ac.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .5); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .55); } catch (e) { }
+  beep();
+  const fl = document.createElement('div'); fl.className = 'restflash'; fl.innerHTML = `<b>${t('Repos terminé', 'Rest over')}</b><span>${t('À toi !', 'Your turn!')}</span>`;
+  fl.addEventListener('click', () => fl.remove()); document.body.appendChild(fl); setTimeout(() => fl.remove(), 2600);
   toast(t('Repos terminé, à toi !', 'Rest over, your turn!'));
 }
 
