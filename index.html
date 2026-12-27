@@ -605,6 +605,13 @@ h1 span, .big { letter-spacing: -.4px; }
 @media (max-height: 620px) { .restfull { --fix: 344px; } .rf-next { padding: 16px 24px; gap: 16px; } .rf-of { display: none; } }
 @media (max-width: 355px) { .rf-in { padding-left: 16px; padding-right: 16px; } .rf-pair > div { padding: 16px; } }
 
+/* ---------- Dessins des muscles (art.js) : fond sombre, muscle travaillé en doré ---------- */
+.thumb.muscle, .thumb.dots { background: #17171a; box-shadow: inset 0 0 0 1px rgba(205,187,142,.28); }
+.cell .thumb.muscle, .cell .thumb.dots { --s: 48px !important; }
+.visual:has(> .plate) { background: radial-gradient(90% 80% at 50% 42%, #242320, #111112 72%); padding: 24px 0; }
+.visual .plate { width: min(88%, 400px); }
+/* ---------- fin des dessins des muscles ---------- */
+
 </style>
 </head>
 <body>
@@ -967,66 +974,153 @@ if (typeof module !== 'undefined') module.exports = Core;
 (function (root) {
 'use strict';
 
-/* Demi-figure gauche : chaque zone est mise en miroir autour de x = 50. */
+/* ---------- Anatomie ----------
+   Dessin original, vu de face et de dos. Chaque forme est une demi-figure décrite par des points
+   [écart à l’axe du corps, hauteur], reliés par une courbe lisse puis mis en miroir. Figure de 200 × 404, axe x = 100.
+   Volume : deux reflets concentriques par muscle, sans dégradé ni filtre (fiable dans les <symbol> sur iPhone). */
+const HEAD = [[0, 6], [9, 7.6], [15, 14.6], [16.4, 26], [15.4, 36], [12.4, 45], [6.4, 52.4], [0, 54]];
+const HAIR = [[0, 5], [9.6, 6.6], [16, 13.8], [17.2, 25], [16, 31], [14.4, 25], [12, 18.6], [6, 15.6], [0, 15]];
+const NAPE = [[0, 5], [9.6, 6.6], [16, 13.8], [17.2, 25], [15.8, 36], [11.6, 45.4], [5, 48], [0, 48.6]];
+const EAR = [[15.6, 27], [18.6, 25.6], [19.2, 30], [17.4, 37], [15, 37.4]];
+const FACE = [[[4, 27.4], [8, 25.8], [12, 27.6]], [[2.6, 36.6], [1.2, 38.4], [0, 38.6]], [[4.6, 44], [2, 44.6], [0, 44.4]]];
+const HAND = [[75.4, 207.6], [83, 206], [87.4, 213.6], [90, 226], [87, 238], [82.4, 241], [79, 233.6], [76.6, 226], [73.4, 224], [73, 215]];
+const FINGERS = [[[82, 238], [81.6, 224]], [[85, 238], [84.6, 222]], [[87.6, 233], [87, 221]]];
+const FOOT = [[15, 386], [20, 381], [24, 386], [29.6, 393], [28.6, 397], [19, 398], [14.6, 395]];
+/* Bras élargis autour de leur axe, épaules comprises : les points ci-dessous restent lisibles, la carrure se règle ici. */
+const AXIS = [[80, 45], [113, 52], [150, 62], [185, 72.5], [205, 78.5], [245, 84]];
+const broad = ([x, y]) => {
+  if (y < 76 || y > 245) return [x, y];
+  if (y < 117) return [x > 43 ? 43 + (x - 43) * 1.3 : x, y];
+  const k = AXIS.findIndex(a => a[0] >= y), [y0, c0] = AXIS[k - 1], [y1, c1] = AXIS[k], c = c0 + (c1 - c0) * (y - y0) / (y1 - y0);
+  return x > c - 9.6 ? [c + (x - c) * 1.26 + 2.4, y] : [x, y];
+};
+const SKIN = [[0, 44], [11, 45], [11.6, 57], [17, 65.5], [30, 71.5], [43, 75.5], [52.5, 83], [57.6, 97], [58.6, 113], [62.4, 127], [67, 141], [73, 153], [79, 168], [81.4, 184], [84, 203], [88.6, 212], [91, 226], [87.6, 239], [82, 242.5], [78.6, 234], [75, 220], [74, 205], [66, 187], [59.4, 168], [56.4, 152], [50.6, 135], [45.4, 119], [43.6, 128], [39.6, 146], [35.4, 163], [36.6, 178], [42, 194], [46, 212], [47, 232], [43.8, 256], [37, 280], [33.6, 292], [34.2, 302], [37, 318], [35.8, 336], [30, 356], [25.4, 374], [25.4, 383], [31.4, 392], [31, 398.6], [20, 400], [13, 397], [12.4, 385], [14, 364], [10.6, 340], [10, 322], [13, 304], [12, 291], [8, 270], [3.4, 242], [1.6, 217], [0, 209]];
 const FRONT = [
-  ['neutral', 'M42.6 11a7.4 8.4 0 1 0 14.8 0a7.4 8.4 0 1 0-14.8 0z', true],
-  ['neck', 'M46.4 18.4h7.2l1 4.8h-9.2z', true],
-  ['traps', 'M45.6 21.8l-7 3.4h7.4z'],
-  ['shoulders', 'M38 25.5c-6 0-9.5 3-10 9.5l5.6 1.2c.4-4.7 2.2-7.6 5.9-8.9z'],
-  ['chest', 'M40 26.2h9.4v11.6c-4.9 1.8-10.6.8-15-2 .4-5.2 2.2-8.4 5.6-9.6z'],
-  ['biceps', 'M28 35.8l5.4 1.2c.2 4-.4 8-1.4 11.4l-5.4-.8c-.2-4 .2-8 1.4-11.8z'],
-  ['forearms', 'M26.5 48.6l5.5.8c-.6 5.2-1.8 9.6-3.4 13l-4.4-.8c.2-4.8 1-9.2 2.3-13z'],
-  ['neutral', 'M24.2 62.4l4.2.7-.8 4.9c-1 1.6-3.2 1.4-4-.4z'],
-  ['abdominals', 'M34.6 37c3 2.2 5.8 3 7.8 3l.6 17.6-5.4-1c-1.2-6-2.4-12.6-3-19.6z'],
-  ['abdominals', 'M43.2 40l6.2-.6v19.8l-5.8-1z'],
-  ['abductors', 'M37.4 57.4l6 1.2-2 6.4c-2.6 0-4.4-1.6-4.8-3.6z'],
-  ['quadriceps', 'M36.8 62.6c1.8 2.6 4.2 3.6 6.8 3l2.8-1.6c.4 8-.4 15.6-2.2 20.4l-5.4.2c-2.2-7-3-14.6-2-22z'],
-  ['adductors', 'M44 59.2l5.4 1v3.4c-.8 3.8-1.6 7-2.4 9.4.2-4-.2-7.2-.8-9.4l-2.4 1z'],
-  ['neutral', 'M38.8 85l5.4-.2-.2 3.6h-4.8z'],
-  ['calves', 'M39 88.8h5c.2 4-.4 7.2-1 9.6h-3c-.8-3-1.2-6.4-1-9.6z']
+  ['neck', [[11, 48], [11.6, 57], [8, 65], [2.6, 71.5], [3.4, 66], [7.4, 57]]],
+  ['neck', [[0, 57], [5, 56.4], [3.4, 63], [0, 69]]],
+  ['traps', [[13, 60.4], [18, 66.8], [30, 72.4], [22, 74], [11.6, 73], [9.4, 68]]],
+  ['chest', [[2, 80.5], [8, 77], [20, 77], [31, 78.4], [37, 87], [43, 99.6], [30, 95.6], [15, 90], [2, 88.6]], [[[6, 82], [20, 84], [34, 90]]]],
+  ['chest', [[1.6, 90.8], [15, 92.2], [30, 97.8], [43.4, 102.4], [41, 111], [32, 117.4], [18, 119.4], [6, 116.4], [1.6, 107]], [[[5, 98], [20, 100], [38, 104.6]], [[6, 106.6], [20, 108], [35, 108.4]]]],
+  ['shoulders', [[33.4, 76.4], [41.6, 77.4], [46, 88], [50, 103], [53, 117.6], [47, 108.6], [42, 95.6], [36.8, 84]], [[[39.6, 82], [44.6, 95], [50, 111]]]],
+  ['shoulders', [[44, 78], [51.6, 83.8], [56.4, 97], [57.2, 111], [54.6, 118], [52, 103.6], [48, 89]], [[[49.6, 86], [54, 100], [55, 113]]]],
+  ['lats', [[43.6, 118.6], [42.6, 128], [38.8, 145], [36.4, 138], [38.6, 127]]],
+  ['side', [[33, 119], [41, 114.4], [37.6, 122.6], [29.4, 125.4]]],
+  ['side', [[30, 127.2], [37.4, 125], [35.6, 132.6], [28.4, 133.4]]],
+  ['side', [[28.6, 135.2], [35.2, 135], [35, 142.4], [27.6, 141.4]]],
+  ['abdominals', [[21, 121.6], [27.6, 126], [26.4, 141.6], [36, 145.6], [33.6, 162], [34.8, 175.6], [27, 183.4], [20.6, 177.6], [19.6, 150]], [[[23.6, 146], [32, 152]], [[22.6, 156], [31.6, 163.4]], [[22.6, 167], [31, 174]]]],
+  ['abdominals', [[1.4, 121.4], [10, 121.6], [18.2, 123.4], [18.6, 134], [10, 135.4], [1.4, 134.4]]],
+  ['abdominals', [[1.4, 136.8], [10, 137.8], [18.4, 136.6], [18.2, 148.6], [10, 149.8], [1.4, 149]]],
+  ['abdominals', [[1.4, 151.4], [10, 152.2], [18, 151.2], [18.2, 163.6], [10, 165], [1.4, 164.4]]],
+  ['abdominals', [[1.4, 166.8], [10, 167.4], [18.4, 166.4], [18, 180], [11, 196], [1.4, 207]]],
+  ['side', [[20, 181], [27, 186], [34, 180.6], [34, 191], [27, 205], [17.4, 210], [8, 206.4], [13.4, 196]]],
+  ['biceps', [[49.4, 113.6], [54.6, 119.6], [60, 130], [63, 142.6], [61.4, 150.4], [55.8, 144], [51, 130.6]], [[[52.4, 119], [56.4, 131], [60, 145]]]],
+  ['arm', [[58.4, 121], [61.6, 128], [65.8, 141], [64.4, 147], [60.8, 134]]],
+  ['triceps', [[47, 120], [50, 126], [53.4, 138], [55.6, 148.6], [50.6, 135]]],
+  ['forearms', [[66.8, 144], [72.4, 154], [78, 168.6], [80, 184], [79.8, 200], [76, 191], [71, 174], [65.4, 157]], [[[69, 153], [74.6, 172], [79, 192]]]],
+  ['forearms', [[58, 153.6], [63.4, 157.6], [69.4, 176], [75.4, 195.6], [78.4, 204], [75, 204], [67.4, 186.6], [60.8, 168.6]], [[[61.6, 162], [67, 180], [73.6, 197]]]],
+  ['abductors', [[36.4, 181.6], [41, 194.4], [45, 212], [44.4, 222], [39.6, 212.6], [35.4, 194.6]]],
+  ['adductors', [[2.6, 213.4], [7, 210], [14.6, 211], [20.4, 218], [16.4, 238], [11.6, 256], [9.4, 266], [5.4, 246]], [[[5.4, 217], [9.6, 234], [10, 254]], [[12.6, 213], [14.4, 226], [12.4, 243]]]],
+  ['arm', [[34.4, 190], [36, 196], [28, 209], [21, 228], [15, 250], [11.8, 270], [12.8, 252], [18.4, 230], [25, 208]]],
+  ['quadriceps', [[31, 207.6], [35, 214], [35.8, 235], [33, 260], [27.6, 281.4], [22.4, 269], [20.4, 247], [24, 224]], [[[30.4, 214], [29.6, 240], [27, 270]]]],
+  ['quadriceps', [[40.6, 217], [44.8, 230], [42.6, 254], [36.6, 276.6], [31, 283.6], [35, 261], [37.6, 238], [38, 224]], [[[42, 231], [40.4, 251], [35.4, 273]]]],
+  ['quadriceps', [[18.4, 249.4], [20.6, 269], [24.8, 283], [19.8, 289.6], [14, 285.6], [12.4, 272], [15.4, 258]], [[[17, 262], [17.4, 274], [20.4, 284]]]],
+  ['knee', [[23.4, 285.6], [28.4, 288], [29, 296], [24, 301.4], [18.4, 297], [18.8, 289.6]]],
+  ['calves', [[12.6, 307], [17, 305.6], [19, 324], [18, 346], [15.4, 356], [11.8, 339], [11.4, 322]]],
+  ['calves', [[33.2, 306], [36, 318], [34.8, 336], [30, 352], [31.6, 336], [33, 320]]],
+  ['side', [[22, 305.6], [28.6, 304.6], [31.4, 318], [29.4, 338], [25, 359], [22.4, 374], [21, 352], [20.8, 326]], [[[25.6, 312], [26.4, 332], [23.8, 356]]]]
 ];
 const BACK = [
-  ['neutral', 'M42.6 11a7.4 8.4 0 1 0 14.8 0a7.4 8.4 0 1 0-14.8 0z', true],
-  ['neck', 'M46.4 18.4h7.2l.6 3h-8.4z', true],
-  ['traps', 'M50 20.6l6 2.4 4.6 2.6-6.6 1.6-4 11.4-4-11.4-6.6-1.6 4.6-2.6z', true],
-  ['shoulders', 'M38 25.5c-6 0-9.5 3-10 9.5l5.6 1.2c.4-4.7 2.2-7.6 5.9-8.9z'],
-  ['middle back', 'M40.4 27.6l5.4.2 3.6 11v5l-7.8-2.4c-2-4.6-2.6-9.4-1.2-13.8z'],
-  ['lats', 'M34.8 36c2 2.6 4.6 4.8 7 6l7.6 2.6V49c-4.4 1.8-8.8 3.4-11.6 5.6-1.4-6-2.4-12-3-18.6z'],
-  ['lower back', 'M38.2 55.4c3.4-2.4 7.2-4 11.2-5.4v9.4l-6.4-.8-4.8-1z'],
-  ['triceps', 'M28 35.8l5.4 1.2c.2 4-.4 8-1.4 11.4l-5.4-.8c-.2-4 .2-8 1.4-11.8z'],
-  ['forearms', 'M26.5 48.6l5.5.8c-.6 5.2-1.8 9.6-3.4 13l-4.4-.8c.2-4.8 1-9.2 2.3-13z'],
-  ['neutral', 'M24.2 62.4l4.2.7-.8 4.9c-1 1.6-3.2 1.4-4-.4z'],
-  ['glutes', 'M37.6 58l11.8 1.8v6.6c-3.8 2-9.2 1.6-12.2-1-.4-2.6-.2-5.4.4-7.4z'],
-  ['hamstrings', 'M37.2 66.6c3.2 2.4 8.2 2.6 11.8 1-.6 6.6-2.4 12.6-4.6 17.2h-5.6c-2-6.2-2.6-12.4-1.6-18.2z'],
-  ['neutral', 'M38.8 85h5.4l-.2 3.4h-4.8z'],
-  ['calves', 'M38.8 88.6h5.4c1 2.8.6 6-1 9.8h-3.2c-2-3.4-2.2-6.8-1.2-9.8z']
+  ['neck', [[4, 47], [10.8, 47.6], [11.4, 57], [7, 54.6]]],
+  ['traps', [[1, 49], [6, 55], [11.6, 60.4], [18, 67], [31, 73], [41.4, 77.4], [31, 82.6], [19, 86.4], [12.6, 98], [6.6, 114], [1, 130.6]], [[[4, 62], [14, 71], [31, 77]], [[4, 76], [12, 80], [20, 82.4]], [[4, 90], [8.4, 95]], [[3.4, 103], [6, 108]]]],
+  ['shoulders', [[43.4, 78.4], [51.6, 83.8], [56.4, 97], [57.2, 111], [54.6, 118], [51.6, 104], [46.6, 90]], [[[49, 86], [54, 100], [55, 113]]]],
+  ['shoulders', [[33, 84], [41.6, 80], [45.2, 91.6], [50, 105], [52.6, 116.4], [46, 108], [38.4, 97]], [[[39, 86], [44, 98], [50, 111]]]],
+  ['middle back', [[20.6, 88.6], [31, 85.8], [36.4, 97], [44, 107.4], [43, 113.6], [33, 109.6], [23.4, 103], [18.4, 94.4]], [[[23, 92.6], [32, 99], [41, 109.4]]]],
+  ['middle back', [[16.6, 96], [21.6, 104.4], [30.6, 111], [20, 115.6], [9.4, 118], [12, 107]], [[[14.6, 104], [18.6, 111]]]],
+  ['lats', [[8, 120.4], [20, 118], [33, 112.4], [43.4, 117], [42.8, 128], [38.8, 146], [34, 160.6], [26, 170.6], [19, 161], [10.6, 142], [4.4, 128]], [[[14, 124], [28, 125], [40, 120.6]], [[14, 135], [27, 138], [39, 129]], [[20, 149], [29, 151], [37, 143]]]],
+  ['lower back', [[1.4, 134], [5, 138], [12.6, 153], [20, 168], [21.4, 179], [14, 187.4], [6, 197], [1.4, 199]], [[[5, 146], [8.4, 165], [6.6, 186]], [[11.6, 160], [14.6, 173], [12, 184]]]],
+  ['abdominals', [[34.6, 163.6], [35.8, 177], [28, 182], [23, 180.6], [22.6, 175], [28, 171.4]]],
+  ['triceps', [[46.4, 112], [51.8, 118.4], [55.4, 131], [57, 143], [54.4, 146.6], [50.6, 133]], [[[50.4, 120], [54.4, 138]]]],
+  ['triceps', [[54, 120], [57.8, 115], [61.6, 128], [65.4, 139.6], [63.6, 146], [59, 141], [56.6, 129]], [[[58.4, 121], [62.6, 139]]]],
+  ['arm', [[58, 145], [62.6, 148.4], [62.4, 155], [58, 153]]],
+  ['forearms', [[66.6, 143.4], [73, 154.6], [78.6, 169], [80.2, 185], [80, 200.4], [76.4, 191], [70.4, 174], [65, 157]], [[[69, 153], [74.6, 172], [79.4, 193]]]],
+  ['forearms', [[58, 156], [63.4, 158.6], [69.4, 176], [75.4, 195.6], [78.6, 203.6], [75, 204], [67.4, 186.6], [60.8, 169]], [[[61.6, 163], [67, 180], [73.6, 197]]]],
+  ['abductors', [[24, 184.6], [36.4, 180.4], [41.2, 194], [43.4, 205], [31, 197.6], [17.4, 191]], [[[27, 188], [34, 191], [40, 199]]]],
+  ['glutes', [[2, 203], [8, 197], [15.4, 193], [30, 200], [42.8, 208.4], [44.8, 221], [37, 233], [22, 239], [7, 235], [2, 224]], [[[10, 202], [24, 211], [39, 222]], [[7, 212], [18, 222], [31, 231]]]],
+  ['quadriceps', [[44.8, 226], [45.8, 234], [42.8, 255], [37, 275], [39.6, 254], [42.6, 238]]],
+  ['adductors', [[3.4, 236], [6.4, 239], [7.4, 256], [8.6, 268], [5, 252]]],
+  ['hamstrings', [[24, 241.4], [37, 236], [40.8, 243], [38, 262], [34.4, 280], [32.6, 293], [28.4, 286], [25.4, 264]], [[[31, 243], [32.4, 263], [31.4, 283]]]],
+  ['hamstrings', [[8.6, 238.6], [21.6, 241.8], [23.4, 260], [21.6, 279], [15, 292.6], [11.4, 277], [8.6, 256]], [[[15, 244], [16.6, 262], [15, 283]]]],
+  ['knee', [[24.4, 279], [27, 289], [30.6, 295], [23.6, 293.6], [17.6, 295.6], [21.4, 289]]],
+  ['calves', [[13.6, 301], [20, 297], [23, 308], [23, 332], [17.6, 345], [12, 337], [11.2, 320]], [[[17.6, 304], [18.6, 321], [17, 338]]]],
+  ['calves', [[25.2, 297], [32.4, 299.6], [36, 318], [34.6, 335], [29, 341.4], [25, 333], [24.8, 310]], [[[28.6, 304], [30.4, 321], [29.6, 335]]]],
+  ['calves', [[18, 348], [23.6, 338], [29.4, 344.6], [32.4, 343], [28.6, 357], [24, 374], [21, 388], [17.4, 374], [14.6, 355], [14.4, 345]], [[[21.4, 350], [20.8, 374]]]]
 ];
-const BACK_SET = new Set(['traps', 'middle back', 'lats', 'lower back', 'triceps', 'glutes', 'hamstrings']);
+const BACK_SET = new Set(['traps', 'middle back', 'lats', 'lower back', 'triceps', 'glutes', 'hamstrings', 'abductors', 'calves']);
 const LOWER_SET = new Set(['quadriceps', 'hamstrings', 'glutes', 'calves', 'abductors', 'adductors']);
-
-function figure(view, primary, secondary, idp) {
-  const segs = view === 'back' ? BACK : FRONT, p = new Set(primary || []), s = new Set(secondary || []);
-  const fill = k => (k === 'neutral' ? '#bdb6a8' : p.has(k) ? '#a8843c' : s.has(k) ? '#dcc89a' : '#d9d3c6');
-  let out = '';
-  for (const [k, d, center] of segs) {
-    out += `<path d="${d}" fill="${fill(k)}"/>`;
-    if (!center) out += `<path d="${d}" fill="${fill(k)}" transform="translate(100 0) scale(-1 1)"/>`;
+/* Points utiles autour du muscle, pour cadrer la vignette : [x, y, côté] dans la figure. */
+const CROP = {
+  neck: [58, 14, 84], traps: [44, 36, 112], shoulders: [30, 46, 140], chest: [36, 40, 128], abdominals: [42, 108, 116],
+  biceps: [110, 80, 84], triceps: [110, 80, 84], forearms: [116, 130, 88], 'middle back': [38, 52, 124], lats: [34, 78, 132], 'lower back': [40, 108, 120],
+  abductors: [46, 150, 108], adductors: [42, 184, 116], glutes: [40, 164, 120], quadriceps: [36, 184, 128], hamstrings: [38, 202, 124], calves: [48, 284, 104]
+};
+const TONE = { /* [fond, volume, reflet, fibres] */
+  skin: '#34332f', head: '#7d786d', hair: '#4b4842', line: '#5b5750', limb: '#68645b',
+  off: ['#7d786d', '#8b867a', '#989287', '#5b5750'], minor: ['#68645b', '#736f65', '#7c776d', '#4e4b45'],
+  main: ['#c79a3f', '#dcb35a', '#ecca7c', '#8d6a24'], second: ['#8a7036', '#a08444', '#b39655', '#5f4b20']
+};
+const MINOR = new Set(['side', 'arm', 'knee']);
+const r1 = n => Math.round(n * 10) / 10;
+/* Courbe de Catmull-Rom. side = 1 : moitié droite de l’image, -1 : son miroir. */
+function curve(pts, closed, side) {
+  pts = pts.map(broad);
+  const n = pts.length, at = i => (closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))]), X = x => r1(100 + side * x);
+  let d = `M${X(pts[0][0])} ${r1(pts[0][1])}`;
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const a = at(i - 1), b = at(i), c = at(i + 1), e = at(i + 2), k = 6.4;
+    d += `C${X(b[0] + (c[0] - a[0]) / k)} ${r1(b[1] + (c[1] - a[1]) / k)} ${X(c[0] - (e[0] - b[0]) / k)} ${r1(c[1] - (e[1] - b[1]) / k)} ${X(c[0])} ${r1(c[1])}`;
   }
-  if (view !== 'back') out += '<path d="M43.6 45.2h11.8M43.8 50.6h11.4M50 40v19" stroke="#f5f0e6" stroke-width=".5" opacity=".8" fill="none"/>';
-  return `<g stroke="#f5f0e6" stroke-width=".55" stroke-linejoin="round">${out}</g>`;
+  return d + (closed ? 'Z' : '');
 }
+/* Contour symétrique d’un seul tenant (tête, silhouette). */
+const whole = half => curve(half.concat(half.slice(1, -1).reverse().map(([x, y]) => [-x, y])), true, 1);
+/* Même forme resserrée vers un point légèrement décalé en haut : le reflet. */
+function inset(pts, s, up) {
+  const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  const h = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
+  return pts.map(([x, y]) => [cx + (x - cx) * s, cy + (y - cy) * s - h * up]);
+}
+const both = (pts, closed) => curve(pts, closed, 1) + curve(pts, closed, -1);
+const SHAPES = {};
+const shapes = view => SHAPES[view] || (SHAPES[view] = (view === 'back' ? BACK : FRONT).map(([k, pts, fibres]) =>
+  [k, both(pts, true), both(inset(pts, .74, .03), true), both(inset(pts, .42, .07), true), (fibres || []).map(f => both(f, false)).join('')]));
+let OUTLINE;
 
-/* Vignette ronde : vue choisie selon le muscle principal, cadrage haut ou bas du corps. */
+function figure(view, primary, secondary) {
+  const p = new Set(primary || []), s = new Set(secondary || []);
+  OUTLINE = OUTLINE || { skin: whole(SKIN), head: whole(HEAD), hair: whole(HAIR), nape: whole(NAPE), ear: both(EAR, true), face: FACE.map(f => both(f, false)).join(''), limb: both(HAND, true) + both(FOOT, true), fingers: FINGERS.map(f => both(f, false)).join('') };
+  const O = OUTLINE, fill = (d, c) => `<path d="${d}" fill="${c}"/>`, line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  let out = fill(O.skin, TONE.skin) + fill(O.ear, TONE.limb) + (view === 'back' ? fill(O.nape, TONE.hair) : fill(O.head, TONE.head) + line(O.face, TONE.line, 1.1) + fill(O.hair, TONE.hair)) + fill(O.limb, TONE.limb) + line(O.fingers, TONE.skin, .9);
+  for (const [k, d, mid, top, fib] of shapes(view)) {
+    const T = p.has(k) ? TONE.main : s.has(k) ? TONE.second : MINOR.has(k) ? TONE.minor : TONE.off;
+    out += `<path d="${d}" fill="${T[0]}"/><path d="${mid}" fill="${T[1]}"/><path d="${top}" fill="${T[2]}"/>`;
+    if (fib) out += `<path d="${fib}" fill="none" stroke="${T[3]}" stroke-width=".9" stroke-linecap="round" opacity=".55"/>`;
+  }
+  return `<g>${out}</g>`;
+}
+const viewOf = m => (BACK_SET.has(m) ? 'back' : 'front');
+/* Cadrage carré de la vignette, serré sur le muscle. */
+const viewBox = m => { const [x, y, w] = CROP[m] || [10, 20, 180]; return `${x} ${y} ${w} ${w}`; };
+
+/* Vignette ronde : vue et cadrage choisis selon le muscle principal. */
 function thumb(primary, secondary, size) {
   const m = (primary && primary[0]) || 'other';
   if (m === 'other') return `<span class="thumb dots" style="--s:${size || 52}px" aria-hidden="true"><i></i><i></i><i></i></span>`;
-  const view = BACK_SET.has(m) ? 'back' : 'front', vb = LOWER_SET.has(m) ? '17 44 66 62' : '17 2 66 66';
-  return `<span class="thumb" style="--s:${size || 52}px" aria-hidden="true"><svg viewBox="${vb}">${figure(view, primary, secondary)}</svg></span>`;
+  return `<span class="thumb muscle" style="--s:${size || 52}px" aria-hidden="true"><svg viewBox="${viewBox(m)}">${figure(viewOf(m), primary, secondary)}</svg></span>`;
 }
 
 /* Planche complète : face et dos côte à côte. */
 function plate(primary, secondary) {
-  return `<svg class="plate" viewBox="0 0 200 104" role="img" aria-label="${(primary || []).join(', ')}"><g transform="translate(0 2)">${figure('front', primary, secondary)}</g><g transform="translate(100 2)">${figure('back', primary, secondary)}</g></svg>`;
+  return `<svg class="plate" viewBox="0 0 424 408" role="img" aria-label="${(primary || []).join(', ')}"><g transform="translate(4 1)">${figure('front', primary, secondary)}</g><g transform="translate(220 1)">${figure('back', primary, secondary)}</g></svg>`;
 }
 
 /* ---------- Icônes de trait (24 × 24, trait 1,7) ---------- */
@@ -1094,7 +1188,7 @@ const EQ_ICON = {
 const ic = (name, size = 22, cls = '') => `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[name] || EQ_ICON[name] || P.more}"/>${name === 'info' ? '<circle cx="12" cy="12" r="9" />' : ''}</svg>`;
 const eqThumb = (k, size) => `<span class="thumb eq" style="--s:${size || 44}px" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${EQ_ICON[k] || EQ_ICON.other}"/></svg></span>`;
 
-root.Art = { figure, thumb, plate, ic, eqThumb, BACK_SET, LOWER_SET };
+root.Art = { figure, thumb, plate, viewBox, ic, eqThumb, BACK_SET, LOWER_SET };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1460,10 +1554,10 @@ const emptyState = (icon, title, text, btn) => `<div class="empty">${ic(icon, 34
 /* Vignettes : une planche de symboles par muscle, réutilisée par les 897 lignes du catalogue. */
 function buildSprite() {
   const box = document.createElement('div'); box.hidden = true;
-  box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg">${Object.keys(C.GROUPS).filter(m => m !== 'other').map(m => `<symbol id="tm-${m.replace(' ', '-')}" viewBox="${A.LOWER_SET.has(m) ? '17 44 66 62' : '17 2 66 66'}">${A.figure(A.BACK_SET.has(m) ? 'back' : 'front', [m], [])}</symbol>`).join('')}</svg>`;
+  box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg">${Object.keys(C.GROUPS).filter(m => m !== 'other').map(m => `<symbol id="tm-${m.replace(' ', '-')}" viewBox="${A.viewBox(m)}">${A.figure(A.BACK_SET.has(m) ? 'back' : 'front', [m], [])}</symbol>`).join('')}</svg>`;
   document.body.prepend(box);
 }
-const muscleThumb = (m, size) => (!m || m === 'other' ? A.thumb(['other'], [], size) : `<span class="thumb" style="--s:${size || 52}px" aria-hidden="true"><svg><use href="#tm-${m.replace(' ', '-')}"/></svg></span>`);
+const muscleThumb = (m, size) => (!m || m === 'other' ? A.thumb(['other'], [], size) : `<span class="thumb muscle" style="--s:${size || 52}px" aria-hidden="true"><svg><use href="#tm-${m.replace(' ', '-')}"/></svg></span>`);
 const thumbFor = (i, size) => (db.photos[i] ? `<span class="thumb" style="--s:${size || 52}px"><img alt="" src="${db.photos[i]}"></span>`
   : useSrc(i) ? `<span class="thumb photo" style="--s:${size || 52}px"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="${srcUrl(cat[i][4][0])}" data-fallback="${esc(muscleThumb(cat[i][1][0] || 'other', size))}"></span>`
   : window.FIG && cat[i] && FIG.forName(cat[i][0]) ? `<span class="thumb fig" style="--s:${size || 52}px">${FIG.svg(FIG.forName(cat[i][0]))}</span>`
@@ -2279,7 +2373,7 @@ function exHowTo(i) {
       <h2 class="sec">${t('Exécution', 'How to')}</h2><ol class="steps">${g[4].map(st => `<li>${esc(st)}</li>`).join('')}</ol>
       <p class="note mt">${t('Consignes de Free Exercise DB (domaine public), en anglais. Indicatives : adapte la charge et demande conseil en cas de douleur.', 'Instructions from Free Exercise DB (public domain). Indicative: adjust the load and seek advice if anything hurts.')}</p>`
     : `<div class="mt">${emptyState('book', t('Guide indisponible', 'Guide unavailable'), t('Aucune consigne vérifiée n’est jointe à cette fiche. FAABTRACK n’invente pas de technique.', 'No verified instructions are attached to this entry. STINT does not make up technique.'))}</div>`;
-  return `<div class="visual" style="margin-top:0">${A.plate(x[1], x[2])}</div><p class="note mt">${t('Principal en doré soutenu, secondaires en doré clair.', 'Primary in deep gold, secondary in light gold.')}</p>${guide}`;
+  return `<div class="visual" style="margin-top:0">${A.plate(x[1], x[2])}</div><p class="note mt">${t('Muscles principaux en doré vif, secondaires en doré sombre.', 'Primary muscles in bright gold, secondary in dark gold.')}</p>${guide}`;
 }
 A_.showSrc = x => { S.srcPhotos[+x] = true; paint(topL()); };
 A_.exTab = x => { S.ex.tab = +x; const L = topL(); paint(L); L.el.scrollTop = 0; };
