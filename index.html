@@ -839,6 +839,9 @@ h2.sec { margin: 32px 0 16px; line-height: 32px; }
 .moment { width: 100%; border-radius: 24px; overflow: hidden; background: var(--card); margin-top: 8px; } .moment img { display: block; width: 100%; max-height: 72dvh; object-fit: contain; } .moment .ph { width: 100%; height: auto; min-height: 240px; border-radius: 0; background: none; }
 .preview { display: block; max-width: 100%; max-height: 40dvh; margin: 16px auto; border-radius: 16px; }
 @media (max-width: 374px) { .facts > div { padding: 8px 0; } .facts { padding: 0 16px; } .grouped .row.tap { padding: 12px 16px; } .srow { gap: 12px; } .sets td { padding-left: 2px; padding-right: 2px; } }
+/* Photos d’un exercice : départ et arrivée, toucher pour agrandir */
+button.visual-photo { width: 100%; margin: 16px 0 8px; gap: 8px; background: none; align-items: start; } button.visual-photo.big { grid-auto-flow: row; }
+.visual-photo > span { display: block; min-width: 0; } button.visual-photo img { display: block; width: 100%; max-height: none; min-height: 96px; border-radius: 16px; background: var(--card); object-fit: contain; } .visual-photo small { display: block; margin-top: 8px; text-align: center; font-size: var(--t-cap); color: var(--muted); }
 
 </style>
 </head>
@@ -2566,7 +2569,7 @@ const S = {
   prof: { metric: 'duration', weeks: 13, shown: 15 },
   ex: { tab: 0, metric: 'heaviest', days: 90 },
   stats: { days: 28 }, cal: null, rec: { day: null },
-  cycle: false, impact: 0, open: {}, segMode: false, srcPhotos: {}
+  cycle: false, impact: 0, open: {}, segMode: false
 };
 const A_ = {}; // actions
 
@@ -3701,10 +3704,11 @@ SCREENS.exercise = p => {
 };
 function exHeader(i) {
   const x = cat[i];
-  const src = i < BASE.length && x[4] && x[4].length && (db.profile.srcPhotos || S.srcPhotos[i]);
-  return `<div class="visual">${db.photos[i] ? `<img alt="${exName(i)}" src="${db.photos[i]}">` : window.FIG && FIG.forName(x[0]) && !src ? `<div class="visual-fig" data-fig="${FIG.forName(x[0])}">${FIG.svg(FIG.forName(x[0]))}</div>` : src ? `<div class="visual-photo">${x[4].slice(0, 2).map(pth => `<img alt="${exName(i)}" referrerpolicy="no-referrer" src="${srcUrl(pth)}" data-fallback="${esc(A.plate(x[1], x[2]))}">`).join('')}</div>` : A.plate(x[1], x[2])}</div>
+  /* L’animation d’abord, puis les deux photos (départ et arrivée). Sans réseau, le bloc photo disparaît simplement. */
+  const src = i < BASE.length && x[4] && x[4].length;
+  return `<div class="visual">${db.photos[i] ? `<img alt="${exName(i)}" src="${db.photos[i]}">` : window.FIG && FIG.forName(x[0]) ? `<div class="visual-fig" data-fig="${FIG.forName(x[0])}">${FIG.svg(FIG.forName(x[0]))}</div>` : A.plate(x[1], x[2])}</div>
+    ${src ? `<button class="visual-photo" data-a="photoBig" aria-label="${t('Agrandir les photos', 'Enlarge photos')}">${x[4].slice(0, 2).map((pth, k) => `<span><img alt="${exName(i)} · ${k ? t('arrivée', 'end') : t('départ', 'start')}" decoding="async" referrerpolicy="no-referrer" src="${srcUrl(pth)}" data-fallback="<span hidden></span>"><small>${k ? t('Arrivée', 'End') : t('Départ', 'Start')}</small></span>`).join('')}</button>` : ''}
     <button class="btn ghost small" style="padding:0" data-a="exMyPhoto" data-x="${i}">${ic('image', 18)}${db.photos[i] ? t('Changer ma photo', 'Change my photo') : t('Ajouter ma photo de cet exercice', 'Add my photo of this exercise')}</button>
-    ${!db.photos[i] && !src && i < BASE.length && x[4] && x[4].length ? `<button class="btn ghost small" style="padding:0" data-a="showSrc" data-x="${i}">${ic('image', 18)}${t('Afficher les photos de l’exercice', 'Show exercise photos')}</button>` : ''}
     <h1 class="big" style="margin-top:16px">${exName(i)}</h1>
     <p class="lead">${t('Principal', 'Primary')} : ${x[1].map(C.group).join(', ') || '—'}${x[2].length ? ` · ${t('Secondaires', 'Secondary')} : ${x[2].map(C.group).join(', ')}` : ''}</p>
     <p class="lead">${t('Matériel', 'Equipment')} : ${C.equipment(x[3])}${!C.L.en && C.alias(x[0]) ? ' · ' + esc(C.alias(x[0])) : ''}</p>`;
@@ -3742,7 +3746,7 @@ function exHowTo(i) {
     : `<div class="mt">${emptyState('book', t('Guide indisponible', 'Guide unavailable'), t('Aucune consigne vérifiée n’est jointe à cette fiche. FAABTRACK n’invente pas de technique.', 'No verified instructions are attached to this entry. STINT does not make up technique.'))}</div>`;
   return `<div class="visual" style="margin-top:0">${A.plate(x[1], x[2])}</div><p class="note mt">${t('Muscles principaux en doré vif, secondaires en doré sombre.', 'Primary muscles in bright gold, secondary in dark gold.')}</p>${guide}`;
 }
-A_.showSrc = x => { S.srcPhotos[+x] = true; paint(topL()); };
+A_.photoBig = (x, el) => el.classList.toggle('big');
 A_.exTab = x => { S.ex.tab = +x; const L = topL(); paint(L); L.el.scrollTop = 0; };
 A_.exMetric = x => { S.ex.metric = x; paint(topL()); };
 A_.exPeriod = () => menu(t('Période', 'Period'), [[30, t('Dernier mois', 'Last month')], [90, t('3 derniers mois', 'Last 3 months')], [365, t('Dernière année', 'Last year')], [0, t('Tout', 'All time')]].map(([d, l]) => [l, null, () => { S.ex.days = d; paint(topL()); }, '', S.ex.days === d]));
@@ -4027,7 +4031,7 @@ SCREENS.method = () => navBar(backBtn(), t('Méthode et sources', 'Method & sour
 SCREENS.settings = () => navBar(backBtn(), t('Préférences', 'Preferences'), '', true) + `<main class="page">
   <h2 class="sec">${t('Langue', 'Language')}</h2>${seg([['fr', 'Français'], ['en', 'English']], C.L.en ? 'en' : 'fr', 'lang')}
   <h2 class="sec">${t('Exercices', 'Exercises')}</h2>
-  <div class="grouped"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span><span class="t" style="display:block">${t('Photos des exercices', 'Exercise photos')}</span><span class="s" style="display:block">${t('Affiche les photos de Free Exercise DB dans le catalogue, chargées depuis GitHub. Droits des images non garantis : usage personnel.', 'Shows Free Exercise DB photos in the library, loaded from GitHub. Image rights not guaranteed: personal use.')}</span></span><label class="switch"><input type="checkbox" data-in="srcSwitch" ${db.profile.srcPhotos ? 'checked' : ''} aria-label="${t('Photos des exercices', 'Exercise photos')}"><i></i></label></div></div>
+  <div class="grouped"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span><span class="t" style="display:block">${t('Photos aussi dans les listes', 'Photos in lists too')}</span><span class="s" style="display:block">${t('Chaque fiche montre déjà les photos de Free Exercise DB, chargées depuis GitHub. Active pour remplacer aussi les dessins du catalogue. Droits des images non garantis : usage personnel.', 'Each exercise page already shows Free Exercise DB photos, loaded from GitHub. Turn on to replace the library drawings too. Image rights not guaranteed: personal use.')}</span></span><label class="switch"><input type="checkbox" data-in="srcSwitch" ${db.profile.srcPhotos ? 'checked' : ''} aria-label="${t('Photos des exercices', 'Exercise photos')}"><i></i></label></div></div>
   <h2 class="sec">${t('Assistant IA', 'AI assistant')}</h2>
   <div class="grouped"><button class="row tap" data-a="coachKey"><span class="ico">${ic('sparkle', 20)}</span><span class="t">${t('Clé API Anthropic', 'Anthropic API key')}</span><span class="v">${AI.cfg.key ? t('Connectée', 'Connected') : t('Aucune', 'None')}</span></button></div>
   <h2 class="sec">${t('Profil', 'Profile')}</h2>
