@@ -21,7 +21,7 @@ const A_ = {}; // actions
 let savedJSON = '', fromV3 = 0;
 const stamps = new Map();
 const readLog = raw => { try { const z = JSON.parse(raw); return C.valid(z, BASE.length) ? C.normalize(z) : null; } catch (e) { return null; } };
-/* Journal de l’ancienne version (V3), s’il existe à cette adresse. Lecture seule : la V4 n’écrit jamais sous ses clés. */
+/* Journal de l’ancienne version (V3), s’il existe à cette adresse. Lecture seule : l’application n’écrit jamais sous ses clés. */
 const v3Snapshot = () => { try { const raw = localStorage.getItem(C.V3KEY); return raw ? readLog(raw) : null; } catch (e) { return null; } };
 function load() {
   try {

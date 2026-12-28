@@ -4,14 +4,14 @@
 
 | Donnée | La personne | Son binôme | Autre compte | Sans compte |
 | --- | --- | --- | --- | --- |
-| `v4_journals` (journal complet) | lit, écrit, efface | non | non | non |
-| `v4_shared` (vue choisie) | lit, écrit, efface | lit, si le lien est réciproque | non | non |
-| `v4_links` | lit, écrit, efface la sienne | non | non | non |
-| `photos-v4` | lit, écrit, efface | lit, si le partage des photos est activé | non | non |
+| `journals` (journal complet) | lit, écrit, efface | non | non | non |
+| `shared` (vue choisie) | lit, écrit, efface | lit, si le lien est réciproque | non | non |
+| `pairs` | lit, écrit, efface la sienne | non | non | non |
+| `photos` | lit, écrit, efface | lit, si le partage des photos est activé | non | non |
 | `sleep_nights` | lit, efface | lit, si le partage du sommeil est activé | non | non |
 | `v4_ai_usage`, `v4_ai_budget` | non | non | non | non (fonction serveur seulement) |
 
-Ces règles sont dans `supabase/v4.sql` et vérifiées par `tests/v4_sql.py` sur une base locale. Leur présence sur le projet réel se contrôle dans Supabase, Authentication → Policies.
+Ces règles sont dans `supabase/setup.sql`, `sommeil.sql` et `options.sql`, vérifiées par `tests/compte_sql.py` et `sleep_sql.py` sur une base locale. Leur présence sur le projet réel se contrôle dans Supabase, Authentication → Policies.
 
 ## Clés
 
@@ -23,7 +23,7 @@ Ces règles sont dans `supabase/v4.sql` et vérifiées par `tests/v4_sql.py` sur
 ## Réglages indispensables dans Supabase
 
 - « Confirm email » activé : le lien entre binômes repose sur l'adresse e-mail.
-- Adresses de redirection limitées aux deux adresses du site.
+- Adresses de redirection limitées à l'adresse du site.
 
 ## Conservation et suppression
 
@@ -35,7 +35,7 @@ Ces règles sont dans `supabase/v4.sql` et vérifiées par `tests/v4_sql.py` sur
 | Compteurs de l'assistant | 31 jours |
 | Conversations avec l'assistant | Sur l'appareil ; Anthropic applique ses propres durées |
 
-Dans Préférences → Confidentialité : exporter, effacer l'appareil, effacer les données en ligne, supprimer le compte. Supprimer le compte efface aussi les données de l'ancienne version, car c'est le même compte. Un autre appareil garde sa copie locale. Couper le partage prend effet immédiatement. Les sauvegardes internes de Supabase suivent les règles de l'abonnement du projet.
+Dans Préférences → Confidentialité : exporter, effacer l'appareil, effacer les données en ligne, supprimer le compte. Supprimer le compte demande `supabase/options.sql`. Un autre appareil garde sa copie locale. Couper le partage prend effet immédiatement. Les sauvegardes internes de Supabase suivent les règles de l'abonnement du projet.
 
 ## Avant une commercialisation
 

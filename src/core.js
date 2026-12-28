@@ -112,7 +112,7 @@ function valid(z, baseLength) {
       (z.profile == null || typeof z.profile === 'object' && typeof (z.profile.name ?? '') === 'string');
   } catch (e) { return false; }
 }
-const normalize = z => { z.profile = z.profile || { name: '' }; if (typeof z.profile.name !== 'string') z.profile.name = ''; z.cycle = z.cycle || { on: false, periods: [] }; delete z.media; return z; };
+const normalize = z => { z.profile = z.profile || { name: '' }; if (typeof z.profile.name !== 'string') z.profile.name = ''; z.cycle = z.cycle || { on: false, periods: [] }; delete z.media; delete z.sync; return z; };
 
 /* Cycle : uniquement des dates déclarées. Aucune phase ni prévision. */
 function cycleInfo(db, today) {
@@ -344,7 +344,7 @@ function hevyCSV(db, text, baseLength) {
 }
 
 /* ---------- Partage à deux : ce que l’autre personne peut voir ---------- */
-const SHARE_DEFAULT = { workouts: true, photos: true, nutrition: false, sleep: false, energy: false, cycle: false, notes: false };
+const SHARE_DEFAULT = { workouts: true, photos: true, nutrition: false, sleep: false, energy: false, cycle: false, notes: true };
 /* Photos postées hors séance : [{ id, day, pic, text }]. Ce qui vient de l’autre personne est toujours filtré. */
 const okImage = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(s);
 const cleanPosts = a => (Array.isArray(a) ? a : []).filter(p => p && typeof p.id === 'string' && typeof p.pic === 'string' && typeof p.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(p.day)).map(p => ({ id: p.id, day: p.day, pic: p.pic, text: typeof p.text === 'string' ? p.text.slice(0, 140) : '' }));

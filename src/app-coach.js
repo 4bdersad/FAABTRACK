@@ -9,6 +9,8 @@ const AI_MODELS = [['claude-opus-5-6', 'Claude Opus 5.6'], ['claude-sonnet-5-6',
 const aiFree = () => !AI.cfg.key && !AI.sample && !!(window.AI_SERVER && window.AI_SERVER.ready());
 const aiOn = () => !!(AI.cfg.key || AI.sample || aiFree());
 const AI = { cfg: {}, chat: { msgs: [] }, busy: false, err: '', text: '', undo: null, step: '', pics: [], listening: false };
+/* Réglages et conversation de la version d’avant, repris une fois. */
+try { if (!localStorage.getItem('faabtrack-4-vide')) for (const [a, b] of [['stint-v3-ai', AI_KEY], ['stint-v3-chat', CHAT_KEY]]) { const v = localStorage.getItem(a); if (v && !localStorage.getItem(b)) localStorage.setItem(b, v.replace(/"model":"claude-(opus|sonnet)-5-5"/, '"model":"claude-$1-5-6"')); } } catch (e) { }
 try { AI.cfg = JSON.parse(localStorage.getItem(AI_KEY) || '{}') || {}; } catch (e) { AI.cfg = {}; }
 try { AI.chat = JSON.parse(localStorage.getItem(CHAT_KEY) || '{"msgs":[]}'); if (!Array.isArray(AI.chat.msgs)) AI.chat = { msgs: [] }; } catch (e) { AI.chat = { msgs: [] }; }
 const aiSaveCfg = () => { try { localStorage.setItem(AI_KEY, JSON.stringify(AI.cfg)); } catch (e) { } };

@@ -1,4 +1,4 @@
-# Architecture de la version 4
+# Architecture
 
 Application statique : HTML, CSS et JavaScript sans framework, hébergée par GitHub Pages. Le navigateur parle directement à Supabase (compte, journal, partage, photos). Garder ce socle évite de réécrire des écrans qui marchent ; la séparation se fait par fichiers.
 
@@ -33,11 +33,11 @@ Les écrans sont des fonctions dans `TABS` (onglets) et `SCREENS` (pages), les b
 | `faabtrack-4-store` (IndexedDB) | Copies, corbeille, dernière version synchronisée |
 | `faabtrack-4-media` (IndexedDB) | Photos |
 
-Les deux versions partagent le même domaine, donc le même stockage. La version 4 lit `stint-v3` et `stint-media`, et n'y écrit jamais.
+La version précédente (`v3/`) partage le même domaine, donc le même stockage. L'application lit `stint-v3` et `stint-media` sans y écrire. Elle déplace seulement la session de `stint-v3-cloud` vers ses propres réglages, pour que la copie `v3/` s'ouvre hors compte. « Effacer cet appareil » efface tout, à la demande de la personne.
 
 ## Format du journal
 
-`{ v, extra, items, plans, days, cycle, profile }`. Une séance : `s` (0 musculation, 1 course, 2 natation), `day`, `minutes`, `rpe`, `blocks`. Ajouts de la version 4, tous facultatifs : `prep: true` sur une séance de musculation (préparation physique), `mt` (date de modification), `profile.goals`. Les anciennes sauvegardes JSON restent lisibles.
+`{ v, extra, items, plans, days, cycle, profile }`. Une séance : `s` (0 musculation, 1 course, 2 natation), `day`, `minutes`, `rpe`, `blocks`. Ajouts récents, tous facultatifs : `prep: true` sur une séance de musculation (préparation physique), `mt` (date de modification), `profile.goals`. Les anciennes sauvegardes JSON restent lisibles.
 
 ## Tests
 
@@ -47,8 +47,9 @@ Les deux versions partagent le même domaine, donc le même stockage. La version
 | `tests/e2e.py`, `hevy.py`, `live.py`, `walk.py`, `weeks.py`, `nav.py`, `figures.py`, `intro.py` | Parcours, largeurs de 320 à 1360 px, français et anglais |
 | `tests/perf.py` | Bilan comparé à un calcul séparé, objectifs, corbeille |
 | `tests/sync.py`, `duo.py` | Deux appareils, course, comptes, partage, suppression (faux Supabase) |
-| `tests/pwa.py` | Hors ligne, mise à jour, isolement de l'ancienne version |
+| `tests/upgrade.py` | Passage de la vraie version précédente à celle-ci : données, session, binôme, clé du sommeil, photos |
+| `tests/pwa.py` | Hors ligne, mise à jour, dossiers `v3/` et `v4/` |
 | `tests/coach.py`, `deno test tests/assistant.test.ts` | Assistant et fonction serveur (fausse API) |
-| `tests/v4_sql.py`, `coach_sql.py`, `sleep_sql.py` | Règles d'accès sur un PostgreSQL 16 local |
+| `tests/compte_sql.py`, `coach_sql.py`, `sleep_sql.py` | Règles d'accès sur un PostgreSQL 16 local |
 
 Rien ici ne prouve le comportement du projet Supabase en ligne ni d'un vrai iPhone.

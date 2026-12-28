@@ -1,0 +1,13 @@
+/* FAABTRACK : fonctionnement hors ligne. Ne répond que pour les fichiers de l’application : v3/ (version d’avant) et le reste du dossier passent par le réseau.
+   __VERSION__ et ["./app/app-account.js", "./app/app-assistant.js", "./app/app-base.js", "./app/app-cloud.js", "./app/app-coach.js", "./app/app-data.js", "./app/app-duo.js", "./app/app-editor.js", "./app/app-intro.js", "./app/app-live.js", "./app/app-nav.js", "./app/app-perf.js", "./app/app-screens.js", "./app/app-sleep.js", "./app/app-start.js", "./app/app-store.js", "./app/app-weeks.js", "./app/art.js", "./app/catalog.js", "./app/coach-spec.js", "./app/config.js", "./app/core.js", "./app/figures.js", "./app/guides.js", "./app/merge.js", "./app/metrics.js", "./app/moves.js", "./app/styles.css", "./apple-touch-icon.png", "./icon-192.png", "./icon-512-maskable.png", "./icon-512.png", "./index.html", "./manifest.webmanifest"] sont remplis par tools/build.py. Ne touche jamais au journal (localStorage, IndexedDB). */
+'use strict';
+const VERSION = 'da76f5e7e7', PREFIX = 'faabtrack-app-', CACHE = PREFIX + VERSION, HOME = new URL('./', self.registration.scope).href, FILES = ["./app/app-account.js", "./app/app-assistant.js", "./app/app-base.js", "./app/app-cloud.js", "./app/app-coach.js", "./app/app-data.js", "./app/app-duo.js", "./app/app-editor.js", "./app/app-intro.js", "./app/app-live.js", "./app/app-nav.js", "./app/app-perf.js", "./app/app-screens.js", "./app/app-sleep.js", "./app/app-start.js", "./app/app-store.js", "./app/app-weeks.js", "./app/art.js", "./app/catalog.js", "./app/coach-spec.js", "./app/config.js", "./app/core.js", "./app/figures.js", "./app/guides.js", "./app/merge.js", "./app/metrics.js", "./app/moves.js", "./app/styles.css", "./apple-touch-icon.png", "./icon-192.png", "./icon-512-maskable.png", "./icon-512.png", "./index.html", "./manifest.webmanifest"].map(f => new URL(f, HOME).href), KNOWN = new Set(FILES);
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('message', e => { if (e.data === 'activer') self.skipWaiting(); });
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  const url = e.request.url.split(/[?#]/)[0], file = url === HOME ? HOME + 'index.html' : url;
+  if (!KNOWN.has(file)) return;   /* Supabase, Claude, GitHub, v3/ : jamais interceptés */
+  e.respondWith(caches.open(CACHE).then(c => c.match(file)).then(r => r || fetch(e.request)));
+});

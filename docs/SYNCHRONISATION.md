@@ -2,7 +2,7 @@
 
 ## Principe
 
-Chaque appareil garde le journal complet et la dernière version commune (« base »). Une synchronisation lit le journal en ligne avec son numéro de révision, fusionne base, local et distant, puis écrit en précisant la révision remplacée. Si un autre appareil a écrit entre-temps, aucune ligne n'est modifiée : l'appli relit et recommence, 5 fois au plus. Un déclencheur côté serveur refuse aussi toute révision sautée et impose sa propre date.
+Chaque appareil garde le journal complet et la dernière version commune (« base »). Une synchronisation lit la ligne `journals` et sa date, fusionne base, local et distant, puis écrit à condition que la date soit toujours la même (`PATCH … &updated_at=eq.<date lue>`). Si un autre appareil a écrit entre-temps, aucune ligne n'est modifiée : l'appli relit et recommence, 5 fois au plus. La nouvelle date est toujours postérieure à la précédente, même si l'horloge du téléphone retarde.
 
 ## Fusion (`src/merge.js`)
 
@@ -24,6 +24,8 @@ Chaque appareil garde le journal complet et la dernière version commune (« bas
 - Avant une fusion avec conflit, une restauration ou un changement de compte : copie automatique.
 - Une mise à jour de l'application ne touche jamais au stockage du journal.
 
-## Lien avec l'ancienne version
+## Coexistence avec la version précédente
 
-La version 4 a ses propres tables. Au premier lancement, puis à la première connexion, elle copie le journal d'origine. Ensuite, « Ajouter les nouveautés de l'ancienne version » (Mes données) refait cette copie à la demande, sans rien supprimer. Rien ne repart dans l'autre sens. Un binôme resté sur l'ancienne version ne voit donc pas les séances saisies dans la version 4.
+La version précédente remplaçait tout le journal en ligne à chaque envoi. Un téléphone pas encore à jour peut donc encore le faire. Chaque écriture de cette version porte `sync.at`, égal à la date de la ligne. Si les deux diffèrent, l'écriture vient de l'ancienne version : une absence n'est alors jamais prise pour une suppression, un état plus ancien ne remplace pas un état plus récent, et l'union est renvoyée. Contrepartie : une séance supprimée dans l'ancienne version peut revenir.
+
+Au premier contact avec le compte, le journal en ligne d'avant est gardé tel quel sur l'appareil. Une séance ajoutée dans la copie `v3/` est reprise à l'ouverture suivante de l'application. Un binôme pas encore à jour voit les nouvelles séances.

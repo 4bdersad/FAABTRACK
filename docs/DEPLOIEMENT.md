@@ -2,18 +2,21 @@
 
 ## 1. Le site
 
-`python3 tools/build.py`, tests, puis envoi sur `main`. GitHub Pages publie `v4/`. Les téléphones installent la mise à jour en arrière-plan et l'appliquent quand rien n'est en cours.
+`python3 tools/build.py`, tests, puis envoi sur `main`. GitHub Pages publie la racine. Les téléphones installent la mise à jour en arrière-plan et l'appliquent quand rien n'est en cours.
 
-## 2. Supabase (une fois, environ 5 minutes)
+## 2. Supabase
 
-1. SQL Editor → New query : coller `supabase/v4.sql`, puis Run. Relançable sans perte. L'ancienne version n'est pas modifiée.
-2. Authentication → URL Configuration → Redirect URLs : ajouter `https://4bdersad.github.io/FAABTRACK/v4/`. Nécessaire pour « Mot de passe oublié ».
-3. Authentication → Sign In / Providers → Email : vérifier que « Confirm email » est activé.
+L'application utilise les tables déjà en place (`supabase/setup.sql`, `supabase/sommeil.sql`). Une mise à jour du site ne demande rien ici.
 
-Avant l'étape 1, la version 4 fonctionne sur chaque appareil, sans envoi en ligne, et le dit.
+| Facultatif | Où | Sans cela |
+| --- | --- | --- |
+| Suppression du compte par la personne, compteurs de l'assistant | SQL Editor : `supabase/options.sql` | « Supprimer mon compte » explique ce qui manque ; « Effacer mes données en ligne » marche déjà |
+| « Confirm email » activé | Authentication → Sign In / Providers → Email | Quelqu'un pourrait créer un compte avec l'e-mail d'un autre |
+| `https://4bdersad.github.io/FAABTRACK/` dans les Redirect URLs | Authentication → URL Configuration | Le lien « Mot de passe oublié » peut ne pas revenir dans l'application |
 
 ## 3. Assistant côté serveur (facultatif, payant)
 
+0. Lancer `supabase/options.sql` (compteurs et budget).
 1. Créer une clé dans la console Anthropic, avec une limite de dépense mensuelle.
 2. Supabase → Edge Functions → Secrets : `ANTHROPIC_API_KEY`. Ne jamais l'écrire ailleurs.
 3. Edge Functions → créer `faab-assistant`, coller `supabase/functions/faab-assistant/index.ts`, déployer. Laisser la vérification du jeton (JWT) activée.
@@ -35,5 +38,5 @@ Deux comptes de test, A et B : A saisit une séance ; B ne voit rien ; chacun sa
 ## 5. Revenir en arrière
 
 - Site : `git revert` du commit, puis envoi. Le journal de chaque téléphone n'est pas touché.
-- Version d'origine : toujours en ligne à la racine, et figée dans la branche `version-3`.
-- Base : ne pas supprimer les tables `v4_` tant que des personnes les utilisent.
+- Version précédente : en ligne dans `v3/`, et figée dans la branche `version-3`. Pour la remettre à la racine : copier `v3/index.html` à la place de `index.html` et remplacer `sw.js` par le contenu de `v4/sw.js` (en changeant le préfixe de cache). Les séances saisies depuis restent en ligne et dans `faabtrack-4`.
+- Base : aucune table n'a changé de forme.

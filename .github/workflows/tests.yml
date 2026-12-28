@@ -1,6 +1,6 @@
 name: tests
 on:
-  push: { paths: ['src/**', 'tests/**', 'tools/**', 'supabase/**', 'docs/coach/**', 'v4/**'] }
+  push: { paths: ['src/**', 'tests/**', 'tools/**', 'supabase/**', 'docs/coach/**', 'app/**', 'v3/**', 'v4/**', 'index.html', 'sw.js'] }
 permissions: { contents: read }
 jobs:
   tests:
@@ -13,6 +13,6 @@ jobs:
       - run: node --test tests/*.test.js
       - run: pip install --break-system-packages playwright && (python3 -m http.server 8090 --bind 127.0.0.1 >/dev/null 2>&1 &)
       - name: Navigateur
-        run: printf '%s\n' e2e hevy coach live nav duo weeks walk figures intro sync perf pwa | xargs -P 3 -I{} sh -c 'python3 tests/{}.py > {}.log 2>&1 && echo "ok {}" || { echo "ECHEC {}"; tail -20 {}.log; exit 1; }'
+        run: printf '%s\n' e2e hevy coach live nav duo weeks walk figures intro sync upgrade perf pwa | xargs -P 3 -I{} sh -c 'python3 tests/{}.py > {}.log 2>&1 && echo "ok {}" || { echo "ECHEC {}"; tail -20 {}.log; exit 1; }'
       - name: Base de données (PostgreSQL local)
-        run: sudo python3 tests/v4_sql.py && sudo python3 tests/coach_sql.py && sudo python3 tests/sleep_sql.py
+        run: sudo python3 tests/compte_sql.py && sudo python3 tests/coach_sql.py && sudo python3 tests/sleep_sql.py

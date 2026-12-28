@@ -25,7 +25,7 @@ const newer = (l, r) => ((+(r && r.mt) || 0) > (+(l && l.mt) || 0) ? r : l);   /
 function pick3(b, l, r, o) {
   if (like(l, r)) return l === undefined ? l : newer(r, l);   /* même contenu : même date des deux côtés, sinon les appareils se renverraient le journal sans fin */
   if (o.noBase || b === undefined) { if (l === undefined) return r; if (r === undefined) return l; return o.clash(l, r); }
-  if (like(l, b)) return r === undefined && o.keep ? l : r;
+  if (like(l, b)) return o.keep && (r === undefined || (+(b && b.mt) || 0) > (+(r && r.mt) || 0)) ? l : r;   /* keep : ni suppression, ni retour à un état plus ancien */
   if (like(r, b)) return l;
   if (l === undefined) return r;          /* supprimé ici mais modifié ailleurs : on garde la modification */
   if (r === undefined) return l;

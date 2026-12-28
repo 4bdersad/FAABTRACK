@@ -55,4 +55,4 @@ A_.copyBack = async x => {
   const c = await KV.get(x).catch(() => null), z = c && readLog(c.json); if (!z) return toast(t('Copie illisible.', 'Copy unreadable.'));
   if (await previewRestore(z, t('Copie du ', 'Copy from ') + new Date(c.at).toLocaleString(C.L.en ? 'en-GB' : 'fr-FR')) === 1) { applyRestore(z); safetyLoad(); }
 };
-setTimeout(() => { Copies.daily().catch(() => {}); Trash.purge().catch(() => {}); if (fromV3) KV.put('v3-base', C.copy(v3Snapshot() || db)).catch(() => {}); }, 2500);
+setTimeout(() => { Copies.daily().catch(() => {}); Trash.purge().catch(() => {}); absorbV3().catch(() => {}); }, 2500);

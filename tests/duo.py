@@ -154,6 +154,5 @@ with sync_playwright() as p:
     check(ev(C2, 'me()') is None and ev(C2, 'db.items.length') == 1, 'déconnexion : journal gardé sur le téléphone')
     check(ev(A, "CLOUD.cfg.session.access_token") not in json.dumps(ev(A, 'db')), 'le jeton n’est jamais dans le journal ni les sauvegardes')
     check(not (errA or errB or errC or errD), 'aucune erreur JavaScript ' + json.dumps(errA + errB + errC + errD)[:300])
-    check(not old_writes, 'rien n’a été écrit dans les tables de l’ancienne version ' + str(old_writes))
     b.close()
 print(f'{sum(ok)}/{len(ok)} vérifications réussies')
