@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="FAABTRACK">
 <meta name="format-detection" content="telephone=no">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.anthropic.com https://*.supabase.co https://*.supabase.in; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://api.anthropic.com https://*.supabase.co https://*.supabase.in; object-src 'none'; base-uri 'none'">
 <title>FAABTRACK</title>
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -414,7 +414,7 @@ tr.open td { background: #0d0d0e; }
   .stats { gap: 16px; }
   .bar h1 { font-size: var(--t-title); }
 }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+html.calm * { animation: none !important; transition: none !important; }
 
 /* Finitions premium */
 .ex .tick { color: var(--on-action); }
@@ -1436,6 +1436,13 @@ root.Art = { figure, thumb, plate, viewBox, ic, eqThumb, BACK_SET, LOWER_SET };
    Angles en degrés : 0 = vers le bas, 90 = devant, 180 = vers le haut, -90 = derrière.
    Les mouvements eux-mêmes sont dans moves.js. */
 'use strict';
+/* « Réduire les animations » du téléphone est respecté, sauf si la personne active les animations pour FAABTRACK. */
+const MOTIONKEY = 'faab-motion', systemCalm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let motionOn = false; try { motionOn = localStorage.getItem(MOTIONKEY) === 'on'; } catch (e) { }
+const motionForced = () => motionOn, reducedMotion = () => systemCalm() && !motionOn;
+const applyMotion = () => document.documentElement.classList.toggle('calm', reducedMotion());
+function setMotion(on) { motionOn = on; try { on ? localStorage.setItem(MOTIONKEY, 'on') : localStorage.removeItem(MOTIONKEY); } catch (e) { } applyMotion(); }
+if (typeof document !== 'undefined' && document.documentElement) { applyMotion(); try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyMotion); } catch (e) { } }
 window.FIG = (() => {
   const C = { bg: '#151517', ring: 'rgba(205,187,142,.32)', skin: '#e0c8ae', shade: '#c3a486', line: '#a98b6e', far: '#94806c', farLine: '#7f6d5b', hair: '#4b3a2e', wear: '#59606d', wearD: '#474d58', wearFar: '#3d424b', shoe: '#d9d6cf', shoeFar: '#827f79', sole: '#f6f3ec', gold: '#d79a2b', goldHi: '#f0bd58', soft: 'rgba(229,170,66,.52)',
     eq: '#5b5d66', eq2: '#36373d', eqHi: '#7d7f89', steel: '#a9a8a6', cable: '#b9b4a8', band: '#c0705a', rubber: '#43454d', ball: '#7a5a48', wood: '#7b6552', cut: 'rgba(58,42,30,.62)' };
@@ -1738,7 +1745,7 @@ window.FIG = (() => {
   function phase(ms, D = T0) { const all = sum(D); let m = ((ms % all) + all) % all; if (m < D[0]) return 0; m -= D[0]; if (m < D[1]) return ease(m / D[1]); m -= D[1]; if (m < D[2]) return 1; return 1 - ease((m - D[2]) / D[3]); }
   const at0 = (p, ms) => (p.loop ? (ms % p.loop) / p.loop : phase(ms, p.T));
   const still = p => (p.th != null ? p.th : p.loop ? .25 : 1);   /* image fixe la plus parlante, pour les vignettes */
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = () => reducedMotion();
   /* L’animation continue où elle en était si l’écran se redessine, et s’arrête hors écran. */
   function mount(el, key) {
     const p = P[key]; if (!p || !el) return;
@@ -2877,7 +2884,7 @@ const NAV = (() => {
   const ORDER = ['home', 'coach', 'workouts', 'profile'];
   const LABEL = () => ({ home: ['home', t('Accueil', 'Home')], coach: ['sparkle', t('Assistant', 'Assistant')], workouts: ['workout', t('Séances', 'Workouts')], profile: ['profile', t('Profil', 'Profile')] });
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), idx = k => ORDER.indexOf(k);
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = { get matches() { return reducedMotion(); } };
   const el = (cls, html = '', tag = 'div') => { const n = document.createElement(tag); n.className = cls; n.innerHTML = html; return n; };
 
   /* ---------- Ressorts ---------- */
@@ -3093,13 +3100,14 @@ const NAV = (() => {
   function leave(L) { if (!L.nx || still.matches || (L.el.classList.contains('modal') && !L.nx.v)) return false; L.el.inert = true; leaving.push(L); if (L.nx.t !== 1) L.nx.to(1, 0); else { live.add(L.nx); wake(); } return true; }
 
   /* ---------- Gestes : un seul arbitre décide à qui appartient le doigt ---------- */
-  let g = null, held = false, dragging = false, mute = 0;
+  let g = null, held = false, dragging = false, mute = 0, touched = 0;
   const rub = (v, a, b) => (v < a ? a - (a - v) * .28 : v > b ? b + (v - b) * .28 : v);
   const speed = k => { const a = g.s[0], b = g.s[g.s.length - 1], d = b[2] - a[2]; return d > 0 ? (b[k] - a[k]) / d * 1000 : 0; };
   /* On laisse leur geste aux listes qui défilent sur le côté, aux champs et aux séries (glisser pour supprimer). */
   const owned = n => { if (n === document.activeElement && n.matches('input, textarea') || n.closest('table.sets, .reorder, select, input[type=range]')) return true; for (; n && n !== document.body && !n.matches('.pane, .layer, .drawer'); n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
   const release = () => { if (pressKey) prs.to(0); if (g) clearTimeout(g.timer); };
   document.addEventListener('pointerdown', e => {
+    if (g && e.isPrimary) end({ pointerId: g.id }, true);   /* geste précédent jamais terminé */
     if (!e.isPrimary || e.button || sheets.length || popping) return; const n = e.target.closest('#root, .layer, .drawer'); if (!n || n.inert || !E.bar) return;
     const L = topL(); if (n.matches('.layer') && (!L || L.el !== n)) return;
     const tab = e.target.closest('.dock-row button');
@@ -3114,7 +3122,7 @@ const NAV = (() => {
   }
   document.addEventListener('pointermove', e => {
     if (!g || e.pointerId !== g.id) return;
-    g.s.push([e.clientX, e.clientY, e.timeStamp]); while (g.s.length > 2 && e.timeStamp - g.s[0][2] > 90) g.s.shift();
+    touched = performance.now(); g.s.push([e.clientX, e.clientY, e.timeStamp]); while (g.s.length > 2 && e.timeStamp - g.s[0][2] > 90) g.s.shift();
     let dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (!g.mode) {
       if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) g.mode = choose(dx);
@@ -3150,6 +3158,9 @@ const NAV = (() => {
     else if (k.mode === 'hold' && k.hot) { buzz(2); mute = 0; k.hot.click(); mute = performance.now() + 60; }
   }
   document.addEventListener('pointerup', e => end(e)); document.addEventListener('pointercancel', e => end(e, true));
+  /* Safari oublie parfois la fin d’un geste (élément retiré, appel, retour au bureau) : sans ce filet, tout resterait figé. */
+  const rescue = () => { const k = g; if (k) setTimeout(() => { if (g === k) end({ pointerId: k.id }, true); }, 60); };
+  document.addEventListener('touchend', e => { if (!e.touches.length) rescue(); }, { passive: true }); document.addEventListener('touchcancel', rescue, { passive: true }); addEventListener('blur', rescue); document.addEventListener('visibilitychange', rescue);
   document.addEventListener('click', e => {
     if (performance.now() < mute && e.isTrusted) { e.preventDefault(); e.stopPropagation(); return; }
     if (dra.t && e.target.closest('#root')) { e.preventDefault(); e.stopPropagation(); closeAny(); }
@@ -3170,7 +3181,7 @@ const NAV = (() => {
   document.addEventListener('touchstart', e => { const x = e.touches[0].clientX; if (e.touches.length === 1 && e.cancelable && (x < 18 || x > VW - 18) && e.target.closest('#root, .layer') && !e.target.closest('button, a, input, textarea, select, .nav-bar')) e.preventDefault(); }, { passive: false });
   /* Bouton Retour : l’écran part tout de suite, sans attendre que le navigateur confirme. */
   function hint(L) { if (!L.nx || still.matches || L.el.classList.contains('modal')) return; L.el.inert = true; if (L.nx.t !== 1) L.nx.to(1, 0); }
-  return { render, enter, leave, hint, moving: () => live.size > 0 || dragging, buzz, toEnd: () => { const p = panes[S.tab]; p.scrollTop = p.scrollHeight; } };
+  return { render, enter, leave, hint, moving: () => live.size > 0 || dragging && performance.now() - touched < 700, buzz, toEnd: () => { const p = panes[S.tab]; p.scrollTop = p.scrollHeight; } };
 })();
 function renderRoot() { NAV.render(); }
 
@@ -4052,6 +4063,7 @@ SCREENS.method = () => navBar(backBtn(), t('Méthode et sources', 'Method & sour
 SCREENS.settings = () => navBar(backBtn(), t('Préférences', 'Preferences'), '', true) + `<main class="page">
   <h2 class="sec">${t('Langue', 'Language')}</h2>${seg([['fr', 'Français'], ['en', 'English']], C.L.en ? 'en' : 'fr', 'lang')}
   <h2 class="sec">${t('Exercices', 'Exercises')}</h2>
+  ${systemCalm() ? `<div class="grouped mb"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span><span class="t" style="display:block">${t('Animations dans FAABTRACK', 'Animations in FAABTRACK')}</span><span class="s" style="display:block">${t('Ton téléphone est réglé sur « Réduire les animations ».', 'Your phone is set to Reduce Motion.')}</span></span><label class="switch"><input type="checkbox" data-in="motionSwitch" ${motionForced() ? 'checked' : ''} aria-label="${t('Animations dans FAABTRACK', 'Animations in FAABTRACK')}"><i></i></label></div></div>` : ''}
   <div class="grouped"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span><span class="t" style="display:block">${t('Photos dans les listes', 'Photos in lists')}</span><span class="s" style="display:block">${t('Remplace les dessins animés du catalogue par les photos de Free Exercise DB, chargées depuis GitHub. Droits des images non garantis : usage personnel.', 'Replaces the animated drawings in the library with Free Exercise DB photos, loaded from GitHub. Image rights not guaranteed: personal use.')}</span></span><label class="switch"><input type="checkbox" data-in="srcSwitch" ${db.profile.srcPhotos ? 'checked' : ''} aria-label="${t('Photos des exercices', 'Exercise photos')}"><i></i></label></div></div>
   <h2 class="sec">${t('Assistant IA', 'AI assistant')}</h2>
   <div class="grouped"><button class="row tap" data-a="coachKey"><span class="ico">${ic('sparkle', 20)}</span><span class="t">${t('Clé API Anthropic', 'Anthropic API key')}</span><span class="v">${AI.cfg.key ? t('Connectée', 'Connected') : t('Aucune', 'None')}</span></button></div>
@@ -4080,7 +4092,21 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Tab') { const box = sheets.length ? topSheet().el : null; if (box) { const f = $$('button, input, select, textarea, a[href], [tabindex="0"]', box).filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return; if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } }
 });
 window.addEventListener('beforeunload', e => { if (draft && dirty) { e.preventDefault(); e.returnValue = ''; } });
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(refresh, 180); });
+/* Safari change la hauteur quand ses barres bougent : seul un changement de largeur demande de redessiner. */
+let rz, rw = innerWidth; window.addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rz); rz = setTimeout(refresh, 180); });
+A_.motionSwitch = (v, el) => { setMotion(el.checked); refresh(); };
+A_.motionOn = () => { setMotion(true); refresh(); toast(t('Animations activées', 'Animations on')); };
+/* L’appli ouverte depuis l’écran d’accueil garde longtemps son ancienne version : au retour, on compare avec le site. */
+async function checkUpdate() {
+  const idle = () => document.visibilityState === 'visible' && !draft && !layers.length && !sheets.length;
+  if (!window.FAAB_SITE || !idle()) return;
+  try {
+    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), v = Date.parse(r.headers.get('last-modified')), mine = Date.parse(document.lastModified);
+    if (!r.ok || !v || !mine || v - mine < 2000 || sessionStorage.getItem('faab-update') === String(v) || !idle()) return;
+    sessionStorage.setItem('faab-update', String(v)); location.reload();
+  } catch (e) { }
+}
+document.addEventListener('visibilitychange', checkUpdate); setTimeout(checkUpdate, 1500); setInterval(checkUpdate, 600000);
 /* Clavier virtuel : garder le champ actif visible au-dessus du clavier. */
 document.addEventListener('focusin', e => { if (e.target.matches('input, textarea, select') && window.visualViewport) setTimeout(() => { if (visualViewport.height < window.innerHeight - 120) e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 320); });
 
@@ -4743,7 +4769,7 @@ const INTRO = { fade: 950, move: 1250, moveDur: 900, track: 1900, slogan: 2450, 
 function playIntro() {
   try { if (navigator.webdriver && !window.FAAB_TEST) return; if (sessionStorage.getItem('faab-intro')) return; sessionStorage.setItem('faab-intro', '1'); } catch (e) { return; }
   document.querySelectorAll('.intro').forEach(x => x.remove());
-  const src = introSource(), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const src = introSource(), reduce = reducedMotion();
   const el = document.createElement('div'); el.className = 'intro'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = `<div class="i-halo"></div><div class="i-src">${src.lines.map((w, l) => `<div class="i-line">${[...w].map((c, k) => `<span data-l="${l}" data-k="${k}">${esc(c)}</span>`).join('')}</div>`).join('')}</div>
     <div class="i-word">${[...'FAABTRACK'].map((c, k) => `<span data-w="${k}">${c}</span>`).join('')}</div><div class="i-rule"></div>
@@ -4904,6 +4930,7 @@ TABS.home = () => {
     ['cycle', 'drop', t('Cycle', 'Cycle'), cycleLine()]];
   return `<main class="page"><div class="bar"><h1><span>${t('Accueil', 'Home')}</span></h1></div><p class="lead">${esc((x => x.charAt(0).toUpperCase() + x.slice(1))(C.fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })))}</p>
     ${v2 && !v2.invalid ? `<div class="banner mt"><b>${t('Journal V2 trouvé sur cet appareil', 'V2 log found on this device')}</b><br>${v2.items.length} ${t('séances', 'workouts')} · ${v2.plans.length} ${t('routines', 'routines')}. ${t('Tu peux en importer une copie ; la V2 n’est pas modifiée.', 'You can import a copy; V2 stays untouched.')}<button class="btn small mt" data-a="importV2">${t('Voir et importer', 'Review and import')}</button></div>` : ''}
+    ${reducedMotion() ? `<div class="banner mt"><b>${t('Animations coupées', 'Animations are off')}</b><br>${t('Ton téléphone est réglé sur « Réduire les animations ». Tu peux les activer seulement pour FAABTRACK.', 'Your phone is set to Reduce Motion. You can turn animations on for FAABTRACK only.')}<button class="btn primary mt" data-a="motionOn">${t('Activer les animations', 'Turn on animations')}</button></div>` : ''}
     ${hero(z ? t('Cette semaine, à vous deux', 'This week, the two of you') : t('Cette semaine', 'This week'), n, n > 1 ? t('séances', 'workouts') : t('séance', 'workout'))}
     ${pair}
     ${weekBars(z ? [weekMinutes(db), weekMinutes(z)] : [weekMinutes(db)], t('Minutes d’entraînement par jour', 'Training minutes per day'))}
@@ -4924,7 +4951,7 @@ A_.shareSwitch = (v, el) => { const P = { ...sharePrefs(), [el.dataset.k]: el.ch
 A_.shareSwitchChange = () => {};
 
 </script>
-<script>window.STINT_CLOUD = {"url": "https://wxmxljpvwatwqokahtod.supabase.co", "key": "sb_publishable_UHSnnx7pHSCskk0WiBJdFw_181VtxHG"};</script>
+<script>window.FAAB_SITE = 1; window.STINT_CLOUD = {"url": "https://wxmxljpvwatwqokahtod.supabase.co", "key": "sb_publishable_UHSnnx7pHSCskk0WiBJdFw_181VtxHG"};</script>
 <script>
 /* STINT V3 — compte en ligne (Supabase) pour utiliser STINT à deux.
    - Chaque personne a son compte (e-mail + mot de passe) ; son journal complet reste privé (table journals).
@@ -5004,7 +5031,12 @@ async function cloudPush() {
   finally { CLOUD.pushing = false; if (CLOUD.rev !== rev) { clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(cloudPush, 1500); } }   /* modifié pendant l’envoi : on renvoie */
 }
 /* Envoie les photos pas encore en ligne (une fois chacune) et retire celles qui ont été supprimées. */
-async function uploadPics() {
+/* Sans fetch() : la règle de sécurité de la page (connect-src) refuse les adresses data:, et rien ne partait. */
+const photoBlob = u => { const m = u.match(/^data:([^;,]+);base64,(.*)$/s), b = atob(m[2]), a = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return new Blob([a], { type: m[1] }); };
+const picsLeft = () => { const up = new Set(CLOUD.cfg.up || []); return C.allPics(db).filter(id => !up.has(id)).length; };
+let picBusy = null;
+const uploadPics = () => picBusy || (picBusy = sendPics().finally(() => { picBusy = null; }));
+async function sendPics() {
   const u = me(), done = new Set(CLOUD.cfg.up || []);
   const want = C.allPics(db), ids = want.filter(id => !done.has(id));
   for (const id of [...done].filter(x => !want.includes(x))) {
@@ -5013,7 +5045,7 @@ async function uploadPics() {
   }
   for (const id of ids) {
     const v = await Media.get(id).catch(() => null); if (!v) continue;
-    const blob = await (await fetch(v)).blob();
+    const blob = photoBlob(v);
     await sb('/storage/v1/object/photos/' + u.id + '/' + encodeURIComponent(id) + '.jpg', { method: 'POST', headers: { 'x-upsert': 'true', 'Content-Type': blob.type || 'image/jpeg' }, body: blob });
     done.add(id); CLOUD.cfg.up = [...done]; cloudSave();
   }
@@ -5046,7 +5078,7 @@ async function cloudPartner() {
 async function cloudSync() {
   if (!cloudReady() || !me() || CLOUD.busy) return;
   CLOUD.busy = true;
-  try { await cloudPull(); await cloudPartner(); CLOUD.state = 'synced'; CLOUD.err = ''; }
+  try { await cloudPull(); await cloudPartner(); if (!CLOUD.pushing) await uploadPics(); hydrateMedia(document); CLOUD.state = 'synced'; CLOUD.err = ''; }
   catch (e) { CLOUD.state = 'error'; CLOUD.err = e.message; }
   finally { CLOUD.busy = false; if (topL() && topL().type === 'cloud') refresh(); }
 }
@@ -5069,7 +5101,7 @@ SCREENS.cloud = () => {
     ${window.STINT_CLOUD ? '' : `<p class="note mt"><button class="link" data-a="cloudReset">${t('Changer de projet Supabase', 'Change Supabase project')}</button></p>`}</main>`;
   const pe = CLOUD.cfg.partnerEmail;
   return head + `<main class="page">
-    <div class="grouped mt"><div class="row"><span class="ico">${ic('profile', 20)}</span><span class="t">${esc(u.email)}</span><span class="v">${t('Connecté', 'Signed in')}</span></div><div class="row"><span class="ico">${ic('check', 20)}</span><span class="t">${syncLine()}</span></div></div>
+    <div class="grouped mt"><div class="row"><span class="ico">${ic('profile', 20)}</span><span class="t">${esc(u.email)}</span><span class="v">${t('Connecté', 'Signed in')}</span></div><div class="row"><span class="ico">${ic('check', 20)}</span><span class="t">${syncLine()}</span></div><div class="row"><span class="ico">${ic('image', 20)}</span><span class="t">${t('Photos envoyées', 'Photos sent')}</span><span class="v">${C.allPics(db).length - picsLeft()} / ${C.allPics(db).length}</span></div></div>
     <h2 class="sec">${t('Mon binôme', 'My partner')}</h2>
     <div class="form">${field(t('E-mail de son compte FAABTRACK', 'Their FAABTRACK account email'), inp('sbPartner', 'email', 'elle@exemple.fr', CLOUD.cfg.partner, 'inputmode="email"'))}<button class="btn primary" data-a="cloudPair">${t('Enregistrer', 'Save')}</button></div>
     <p class="note">${pe ? t('Partage actif avec ', 'Sharing with ') + esc(pe) + '. <button class="link" data-a="duo">' + t('Voir ses séances', 'See their workouts') + '</button>' : CLOUD.cfg.partner ? t('En attente : il faut que l’autre personne saisisse aussi ton e-mail.', 'Waiting: the other person must also enter your email.') : t('Chacun saisit l’e-mail de l’autre ; le partage démarre quand les deux l’ont fait.', 'Each of you enters the other’s email; sharing starts once both have.')}</p>
