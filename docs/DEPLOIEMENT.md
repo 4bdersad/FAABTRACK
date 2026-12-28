@@ -35,5 +35,5 @@ Deux comptes de test, A et B : A saisit une séance ; B ne voit rien ; chacun sa
 ## 5. Revenir en arrière
 
 - Site : `git revert` du commit, puis envoi. Le journal de chaque téléphone n'est pas touché.
-- Version d'origine : toujours en ligne à la racine, et figée sous l'étiquette `version-3`.
+- Version d'origine : toujours en ligne à la racine, et figée dans la branche `version-3`.
 - Base : ne pas supprimer les tables `v4_` tant que des personnes les utilisent.
