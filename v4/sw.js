@@ -1,0 +1,12 @@
+/* FAABTRACK : fonctionnement hors ligne. Limité au dossier de cette version (scope) : l’ancienne version, à la racine, n’est pas concernée.
+   __VERSION__ et ["./app-account.js", "./app-assistant.js", "./app-base.js", "./app-cloud.js", "./app-coach.js", "./app-data.js", "./app-duo.js", "./app-editor.js", "./app-intro.js", "./app-live.js", "./app-nav.js", "./app-perf.js", "./app-screens.js", "./app-sleep.js", "./app-start.js", "./app-store.js", "./app-weeks.js", "./apple-touch-icon.png", "./art.js", "./catalog.js", "./coach-spec.js", "./config.js", "./core.js", "./figures.js", "./guides.js", "./icon-192.png", "./icon-512-maskable.png", "./icon-512.png", "./index.html", "./manifest.webmanifest", "./merge.js", "./metrics.js", "./moves.js", "./styles.css"] sont remplis par tools/build.py. Ne touche jamais au journal (localStorage, IndexedDB). */
+'use strict';
+const VERSION = 'f2923d5f8c', CACHE = 'faabtrack-4-' + VERSION, FILES = ["./app-account.js", "./app-assistant.js", "./app-base.js", "./app-cloud.js", "./app-coach.js", "./app-data.js", "./app-duo.js", "./app-editor.js", "./app-intro.js", "./app-live.js", "./app-nav.js", "./app-perf.js", "./app-screens.js", "./app-sleep.js", "./app-start.js", "./app-store.js", "./app-weeks.js", "./apple-touch-icon.png", "./art.js", "./catalog.js", "./coach-spec.js", "./config.js", "./core.js", "./figures.js", "./guides.js", "./icon-192.png", "./icon-512-maskable.png", "./icon-512.png", "./index.html", "./manifest.webmanifest", "./merge.js", "./metrics.js", "./moves.js", "./styles.css"], HOME = new URL('./', self.registration.scope).href;
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('faabtrack-4-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('message', e => { if (e.data === 'activer') self.skipWaiting(); });
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(HOME)) return;   /* Supabase, Claude, GitHub : jamais interceptés */
+  e.respondWith(caches.open(CACHE).then(c => c.match(e.request.mode === 'navigate' ? HOME + 'index.html' : u.href.split(/[?#]/)[0])).then(r => r || fetch(e.request)));
+});

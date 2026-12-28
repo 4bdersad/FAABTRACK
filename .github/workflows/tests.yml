@@ -1,0 +1,18 @@
+name: tests
+on:
+  push: { paths: ['src/**', 'tests/**', 'tools/**', 'supabase/**', 'docs/coach/**', 'v4/**'] }
+permissions: { contents: read }
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env: { STINT_CHROME: /usr/bin/google-chrome }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build.py --check
+      - run: node --test tests/*.test.js
+      - run: pip install --break-system-packages playwright && (python3 -m http.server 8090 --bind 127.0.0.1 >/dev/null 2>&1 &)
+      - name: Navigateur
+        run: printf '%s\n' e2e hevy coach live nav duo weeks walk figures intro sync perf pwa | xargs -P 3 -I{} sh -c 'python3 tests/{}.py > {}.log 2>&1 && echo "ok {}" || { echo "ECHEC {}"; tail -20 {}.log; exit 1; }'
+      - name: Base de données (PostgreSQL local)
+        run: sudo python3 tests/v4_sql.py && sudo python3 tests/coach_sql.py && sudo python3 tests/sleep_sql.py

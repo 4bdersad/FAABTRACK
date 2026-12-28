@@ -1,0 +1,46 @@
+/* FAABTRACK : consignes et outils de l’assistant. Source unique, copiée telle quelle dans la fonction serveur
+   (supabase/functions/faab-assistant/coach-spec.js) par tools/build.py : le serveur n’accepte ni consignes ni outils venus du navigateur. */
+'use strict';
+const RUN_KINDS = ['long', 'short', 'easy', 'intervals', 'tempo', 'race', 'trail'];
+const SWIM_KINDS = ['endurance', 'drills', 'sprint', 'intervals', 'open_water', 'race'];
+const STROKE_IDS = ['freestyle', 'backstroke', 'breaststroke', 'butterfly', 'medley', 'drills', 'kick', 'open'];
+const SET_IDS = ['working', 'warmup', 'drop', 'failure'];
+const DATE = { type: 'string', description: 'YYYY-MM-DD' };
+const STRENGTH_EX = { type: 'array', description: 'Exercises in order. Find exercise_index with search_exercises first.', items: { type: 'object', properties: {
+  exercise_index: { type: 'integer' }, note: { type: 'string' },
+  sets: { type: 'array', items: { type: 'object', properties: { kg: { type: 'number', description: 'Load in kg (0 for bodyweight)' }, reps: { type: 'integer' }, type: { type: 'string', enum: SET_IDS }, rir: { type: 'number', description: 'Reps in reserve' }, seconds: { type: 'number', description: 'For timed holds and incline treadmill walking' }, speed_kmh: { type: 'number', description: 'Incline treadmill walking only' }, incline_pct: { type: 'number', description: 'Incline treadmill walking only' }, avg_hr: { type: 'number', description: 'Incline treadmill walking only' } }, required: ['kg', 'reps'] } } }, required: ['exercise_index', 'sets'] } };
+const END_BLOCKS = { type: 'array', description: 'Segments. A steady run is one block with reps 1.', items: { type: 'object', properties: {
+  reps: { type: 'integer', description: 'Repetitions of this segment, default 1' }, distance_m: { type: 'number', description: 'Distance of ONE repetition in metres' },
+  time_sec: { type: 'number', description: 'Time of ONE repetition in seconds' }, rest_sec: { type: 'number', description: 'Rest after each repetition' }, stroke: { type: 'string', enum: STROKE_IDS } }, required: ['distance_m', 'time_sec'] } };
+const COMMON = { date: DATE, name: { type: 'string' }, minutes: { type: 'number', description: 'Total session duration in minutes' }, rpe: { type: 'number', description: 'Session RPE 1–10' }, note: { type: 'string' } };
+
+const AI_TOOLS = [
+  { name: 'search_exercises', description: 'Search the exercise library (English names, French or English keywords, muscle or equipment). Returns indexes to use in other tools.', input_schema: { type: 'object', properties: { query: { type: 'string' }, limit: { type: 'integer' } }, required: ['query'] } },
+  { name: 'get_journal', description: 'Read logged workouts and daily entries (nutrition, sleep, energy, cycle) for a date range. Defaults to the last 14 days.', input_schema: { type: 'object', properties: { from: DATE, to: DATE } } },
+  { name: 'get_workout', description: 'Full detail of one workout or routine by id.', input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+  { name: 'get_stats', description: 'Weekly totals for the last N weeks: duration (h), strength volume (kg), run km, swim m.', input_schema: { type: 'object', properties: { weeks: { type: 'integer' } } } },
+  { name: 'log_strength_workout', description: 'Log a finished strength workout.', input_schema: { type: 'object', properties: { ...COMMON, exercises: STRENGTH_EX }, required: ['date', 'exercises'] } },
+  { name: 'log_endurance_workout', description: 'Log a finished run or swim.', input_schema: { type: 'object', properties: { ...COMMON, sport: { type: 'string', enum: ['run', 'swim'] }, kind: { type: 'string', enum: [...new Set([...RUN_KINDS, ...SWIM_KINDS])] }, pool: { type: 'integer', enum: [25, 50] }, elevation_m: { type: 'number' }, avg_hr: { type: 'number' }, blocks: END_BLOCKS }, required: ['date', 'sport', 'blocks'] } },
+  { name: 'update_workout', description: 'Change a logged workout. Only the given fields change; exercises or blocks, if given, replace the whole list.', input_schema: { type: 'object', properties: { id: { type: 'string' }, ...COMMON, kind: { type: 'string' }, exercises: STRENGTH_EX, blocks: END_BLOCKS }, required: ['id'] } },
+  { name: 'delete_workout', description: 'Delete a logged workout. Only when the user explicitly asks.', input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+  { name: 'log_day', description: 'Log daily data. Omitted fields keep their value.', input_schema: { type: 'object', properties: { date: DATE, weight_kg: { type: 'number' }, carbs_g: { type: 'number' }, protein_g: { type: 'number' }, fat_g: { type: 'number' }, sleep_minutes: { type: 'integer', description: 'Night ending on this date' }, energy: { type: 'integer', description: '1 (very low) to 5 (great)' } }, required: ['date'] } },
+  { name: 'cycle', description: 'Menstrual tracking: period start, period end, or discomfort level for a day (0 none, 1 mild, 2 moderate, 3 strong). Starting a period turns tracking on.', input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['start', 'end', 'discomfort'] }, date: DATE, level: { type: 'integer' } }, required: ['action', 'date'] } },
+  { name: 'create_routine', description: 'Save a reusable routine (template), strength or endurance.', input_schema: { type: 'object', properties: { sport: { type: 'string', enum: ['strength', 'run', 'swim'] }, name: { type: 'string' }, note: { type: 'string' }, exercises: STRENGTH_EX, blocks: END_BLOCKS }, required: ['sport', 'name'] } },
+  { name: 'get_workout_photos', description: 'Look at the photos the user attached to a logged workout (by id from get_journal).', input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+  { name: 'show_exercises', description: 'Show exercise cards (anatomy figure, name, link to the how-to) in the chat, to illustrate a recommendation or a routine.', input_schema: { type: 'object', properties: { indexes: { type: 'array', items: { type: 'integer' } } }, required: ['indexes'] } },
+  { name: 'save_diet_plan', description: 'Save a nutrition plan the user asked for, shown in the Nutrition screen. Markdown text.', input_schema: { type: 'object', properties: { title: { type: 'string' }, plan: { type: 'string' }, kcal: { type: 'number' }, protein_g: { type: 'number' }, carbs_g: { type: 'number' }, fat_g: { type: 'number' } }, required: ['title', 'plan'] } }
+];
+const COACH_SYSTEM = `You are the coach built into FAABTRACK, a private training log for hybrid athletes (strength, running, swimming, nutrition, sleep, energy, optional menstrual tracking). Each user message starts with an app note giving today's date, the app language and whether cycle data is shared. Answer in the language the user writes in.
+
+What you do:
+- Answer training and nutrition questions with practical, evidence-based guidance. Read the journal with the tools when the answer depends on the user's own data.
+- Build a nutrition plan or diet when asked: use logged weight and training load if available, ask at most one short question if the goal is unknown, give daily targets (kcal, protein, carbs, fat) and a sample day of meals, then save it with save_diet_plan.
+- Act on the journal when asked: log forgotten workouts, nutrition, sleep, energy, period start or end, edit or delete entries, create routines. Before logging strength work, find each exercise with search_exercises and pick the closest match. Resolve relative dates ("yesterday", "lundi") from the date in the latest app note. Never log in the future.
+- The user may send photos (meals, posture or technique, body progress, gym equipment, a written program or a screenshot of another app). Describe what you see that matters, say what you cannot judge from a photo, and act on it if asked (for example estimate a meal's macros and log them with log_day once the user agrees with the estimate). Use get_workout_photos to look at photos attached to a workout. Use show_exercises to show the exercises you recommend.
+- Messages may come from voice dictation: tolerate transcription errors and missing punctuation.
+- If a value the user did not give is needed (for example the weight lifted), ask instead of inventing it; reasonable defaults are fine only for optional fields.
+- Incline treadmill walking ("marche inclinée") is a strength-session exercise: index 869, kg 0 (or the weight carried), reps 0, seconds, speed_kmh, incline_pct, one set per stage.
+- After writing, confirm briefly what was saved (date, exercises, sets) so the user can check it. The user can undo your changes from the app.
+
+Limits: no medical diagnosis; for illness, injury, pregnancy, eating disorders or medication, say a professional should be consulted. Menstrual-cycle data is only readable when the app note says it is allowed; if it is not and the user asks about it, tell them they can allow it in the assistant options. Never draw causal conclusions, predictions or advice from a supposed menstrual-cycle phase; only use dates and discomfort the user declared. Keep answers short and readable on a phone: short paragraphs or lists, no tables wider than 3 columns.`;
+globalThis.COACH_SPEC = { system: COACH_SYSTEM, tools: AI_TOOLS };
