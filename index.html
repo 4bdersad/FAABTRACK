@@ -845,6 +845,9 @@ button.visual-photo { width: 100%; margin: 16px 0 8px; gap: 8px; background: non
 /* Marche inclinée */
 .walkline { margin-top: 8px; } .walkline b { color: var(--text); font-weight: 600; }
 .sleep2 { display: block; width: 100%; padding: 12px 16px; text-align: left; }
+/* Historique par semaine */
+.weekgap { min-height: 48px; color: var(--muted); font-size: var(--t-cap); }
+.srow > .ic.faint { color: var(--faint); margin-left: -8px; }
 
 </style>
 </head>
@@ -1026,6 +1029,23 @@ function weekly(db, weeks, metric) {
       : 0;
     return { w, v };
   });
+}
+
+/* Historique par semaine, de la plus récente à la première séance. Les semaines vides qui se suivent sont regroupées ({ gap }) ;
+   la semaine en cours est toujours présente, même vide. */
+function weekHistory(db) {
+  if (!db.items.length) return [];
+  const by = new Map(), now = weekStart(iso(0)), out = [];
+  for (const a of ordered(db)) { const w = weekStart(a.day); by.has(w) ? by.get(w).push(a) : by.set(w, [a]); }
+  const keys = [...by.keys()].sort(), first = keys[0];
+  let w = keys[keys.length - 1] > now ? keys[keys.length - 1] : now;
+  for (; w >= first; w = addDays(w, -7)) {
+    const items = by.get(w), prev = out[out.length - 1];
+    if (items || w === now) out.push({ w, items: items || [] });
+    else if (prev && prev.gap) prev.gap++;
+    else out.push({ gap: 1 });
+  }
+  return out;
 }
 
 /* Séries de travail par muscle principal (V2 : premier muscle principal, hors échauffement). */
@@ -1220,7 +1240,7 @@ const Core = { L, t, GROUPS, EQUIP, UPPER, LOWER, group, equipment, norm, alias,
   local, dayDate, iso, parseDay, addDays, weekStart, fmtDate, shortDate, round, num, parseNum, pace, clock, parseClock, hm, sum,
   setKg, setReps, sumKg, blockMoving, volume, moving, rested, duration, paceSec, load, totalSets, totalReps, isVariable, heaviest, epley, WALK, newWalk, setFor, isWalkSet, walkKm, walkUp, walkKcal, walkSum, bodyWeight,
   KEY, V2KEY, LANGKEY, PREVKEY, empty, copy, uid, newSet, rowFor, newDraft, valid, normalize, ordered, kcal, exerciseHistory, previousFor, recentExercises,
-  weekly, muscleSets, cycleInfo, dailyRows, sleepLoadContrast, readiness, datasetCSV, advice, hevyRows, parseCSV, hevyTime, hevyCSV, HEVY_MAP, SHARE_DEFAULT, sharedView, cleanPosts, allPics, partnerDb };
+  weekly, weekHistory, muscleSets, cycleInfo, dailyRows, sleepLoadContrast, readiness, datasetCSV, advice, hevyRows, parseCSV, hevyTime, hevyCSV, HEVY_MAP, SHARE_DEFAULT, sharedView, cleanPosts, allPics, partnerDb };
 root.Core = Core;
 if (typeof module !== 'undefined') module.exports = Core;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2854,8 +2874,8 @@ function hero(k, n, s, seg, id) {
   return `<section class="hero"><div class="hero-l"><strong class="hero-n"${id ? ` id="${id}"` : ''}>${n}</strong>${side && s ? `<span class="hero-u">${s}</span>` : ''}</div><span class="hero-s">${side ? k : k + ' · ' + s}</span>${seg ? `<div class="segs" aria-hidden="true">${Array.from({ length: seg[0] }, (_, j) => `<i class="${seg[1](j) ? 'on' : ''}"></i>`).join('')}</div>` : ''}</section>`;
 }
 /* Sept jours, du lundi au dimanche. sets : une liste de 7 valeurs par personne. */
-function weekBars(sets, label) {
-  const names = C.t(['L', 'M', 'M', 'J', 'V', 'S', 'D'], ['M', 'T', 'W', 'T', 'F', 'S', 'S']), now = (new Date().getDay() + 6) % 7, mx = Math.max(1, ...sets.flat());
+function weekBars(sets, label, today) {
+  const names = C.t(['L', 'M', 'M', 'J', 'V', 'S', 'D'], ['M', 'T', 'W', 'T', 'F', 'S', 'S']), now = today ?? (new Date().getDay() + 6) % 7, mx = Math.max(1, ...sets.flat());
   return `<div class="bars7${sets.length > 1 ? ' two' : ''}" role="img" aria-label="${esc(label)}">${names.map((d, k) => `<div class="${k === now ? 'today' : ''}"><span>${sets.map((v, w) => `<i class="${v[k] ? (w ? 'her' : 'me') : ''}" style="height:${Math.max(8, Math.round(v[k] / mx * 128))}px"></i>`).join('')}</span>${d}</div>`).join('')}</div>`;
 }
 const weekMinutes = x => { const ws = C.weekStart(C.iso(0)); return Array.from({ length: 7 }, (_, k) => C.sum(x.items.filter(a => a.day === C.addDays(ws, k)), C.duration)); };
@@ -3078,7 +3098,7 @@ const NAV = (() => {
     const name = db.profile.name || '', n = db.items.length, r = (a, x, i, l) => `<button data-a="${a}" data-x="${x}">${ic(i, 22)}<span>${l}</span></button>`;
     drawer.setAttribute('aria-label', t('Tiroir', 'Drawer'));
     drawer.innerHTML = `<div class="who"><span class="avatar">${db.profile.avatar ? `<img alt="" src="${db.profile.avatar}">` : ic('profile', 26)}</span><div><b>${esc(name) || 'FAABTRACK'}</b><small>${n} ${n > 1 ? t('séances', 'workouts') : t('séance', 'workout')}</small></div></div>`
-      + r('open', 'routines', 'clipboard', t('Mes routines', 'My routines')) + r('catalog', '', 'workout', t('Exercices', 'Exercises')) + r('open', 'stats', 'chart', t('Statistiques', 'Statistics')) + r('open', 'calendar', 'calendar', t('Calendrier', 'Calendar')) + r('open', 'recovery', 'leaf', t('Récupération', 'Recovery'))
+      + r('open', 'routines', 'clipboard', t('Mes routines', 'My routines')) + r('catalog', '', 'workout', t('Exercices', 'Exercises')) + r('open', 'stats', 'chart', t('Statistiques', 'Statistics')) + r('open', 'calendar', 'calendar', t('Calendrier', 'Calendar')) + r('open', 'weeks', 'clock', t('Historique par semaine', 'Weekly history')) + r('open', 'recovery', 'leaf', t('Récupération', 'Recovery'))
       + '<hr>' + r('open', 'data', 'data', t('Mes données', 'My data')) + r('open', 'method', 'book', t('Méthode et sources', 'Method & sources')) + r('open', 'settings', 'gear', t('Préférences', 'Preferences'));
   }
   const HOLD = k => ({
@@ -3090,7 +3110,7 @@ const NAV = (() => {
   function holdOpen(on, k) { if (on) { holdKey = k; E.hold.innerHTML = HOLD(k).map(([a, x, i, l]) => `<button role="menuitem" data-a="${a}" data-x="${x}"><span>${l}</span>${ic(i, 22)}</button>`).join(''); } hol.to(on ? 1 : 0); sync(); }
 
   /* ---------- Recherche : exercices, séances, routines, écrans. Le meilleur résultat est le plus proche du pouce. ---------- */
-  function pages() { return [['recovery', 'leaf', t('Récupération', 'Recovery')], ['nutrition', 'food', t('Nutrition', 'Nutrition')], ['sleep', 'moon', t('Sommeil', 'Sleep')], ['readiness', 'pulse', t('État de forme', 'Readiness')], ['stats', 'chart', t('Statistiques', 'Statistics')], ['calendar', 'calendar', t('Calendrier', 'Calendar')], ['routines', 'clipboard', t('Mes routines', 'My routines')], ['data', 'data', t('Mes données', 'My data')], ['settings', 'gear', t('Préférences', 'Preferences')]]; }
+  function pages() { return [['recovery', 'leaf', t('Récupération', 'Recovery')], ['nutrition', 'food', t('Nutrition', 'Nutrition')], ['sleep', 'moon', t('Sommeil', 'Sleep')], ['readiness', 'pulse', t('État de forme', 'Readiness')], ['stats', 'chart', t('Statistiques', 'Statistics')], ['calendar', 'calendar', t('Calendrier', 'Calendar')], ['weeks', 'clock', t('Historique par semaine', 'Weekly history')], ['routines', 'clipboard', t('Mes routines', 'My routines')], ['data', 'data', t('Mes données', 'My data')], ['settings', 'gear', t('Préférences', 'Preferences')]]; }
   function results() {
     const words = C.norm(E.q.value).trim().split(/\s+/).filter(Boolean), hit = s => { s = C.norm(s); return words.every(w => s.includes(w)); };
     const line = (a, x, pic, h, s) => `<button data-a="${a}" data-x="${esc(x)}">${pic}<span><b>${h}</b><small>${s}</small></span></button>`, icon = i => `<span class="ico">${ic(i, 20)}</span>`;
@@ -3254,7 +3274,7 @@ TABS.profile = () => {
   const headline = { duration: () => [C.num(cur, 1), t('heures d’entraînement', 'hours of training')], volume: () => { const [n, u] = bigVol(cur); return [n, u + ' ' + t('soulevés', 'lifted')]; }, reps: () => [C.num(cur, 0), t('répétitions', 'reps')], run: () => [C.num(cur, 1), t('km de course', 'km run')], swim: () => [C.num(cur, 0), t('mètres de natation', 'metres swum')] }[P.metric]();
   const periods = [[5, t('Dernier mois', 'Last month')], [13, t('3 derniers mois', 'Last 3 months')], [26, t('6 derniers mois', 'Last 6 months')], [52, t('12 derniers mois', 'Last 12 months')]];
   const labels = W.map(w => C.shortDate(w.w));
-  const dash = [['stats', 'chart', t('Statistiques', 'Statistics')], ['catalog', 'workout', t('Exercices', 'Exercises')], ['calendar', 'calendar', t('Calendrier', 'Calendar')], ['recovery', 'leaf', t('Récupération', 'Recovery')], ['routines', 'clipboard', t('Routines', 'Routines')], ['data', 'data', t('Mes données', 'My data')], ['method', 'book', t('Méthode et sources', 'Method & sources')], ['settings', 'globe', t('Préférences', 'Preferences')]];
+  const dash = [['stats', 'chart', t('Statistiques', 'Statistics')], ['catalog', 'workout', t('Exercices', 'Exercises')], ['calendar', 'calendar', t('Calendrier', 'Calendar')], ['weeks', 'clock', t('Par semaine', 'By week')], ['recovery', 'leaf', t('Récupération', 'Recovery')], ['routines', 'clipboard', t('Routines', 'Routines')], ['data', 'data', t('Mes données', 'My data')], ['method', 'book', t('Méthode et sources', 'Method & sources')], ['settings', 'globe', t('Préférences', 'Preferences')]];
   const left = `
     <div class="who"><button class="avatar" data-a="avatar" aria-label="${t('Photo de profil', 'Profile photo')}">${db.profile.avatar ? `<img alt="" src="${db.profile.avatar}">` : esc(ini)}</button>
       <div><h2>${esc(name) || `<span class="muted">${t('Ajoute ton nom', 'Add your name')}</span>`}</h2><div class="trio"><div><small>${t('Séances', 'Workouts')}</small><b>${db.items.length}</b></div><div><small>${t('Heures', 'Hours')}</small><b>${C.num(C.sum(db.items, C.duration) / 60, 0)}</b></div><div><small>${t('Semaines', 'Weeks')}</small><b>${weeksActive}</b></div></div></div></div>
@@ -3265,7 +3285,7 @@ TABS.profile = () => {
   const right = `
     <h2 class="sec">${t('Tableau de bord', 'Dashboard')}</h2>
     <div class="duo">${dash.map(([k, i, l]) => `<button class="short" data-a="${k === 'catalog' ? 'catalog' : 'open'}" data-x="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>
-    <h2 class="sec">${t('Historique', 'History')}</h2>
+    <h2 class="sec">${t('Historique', 'History')}${items.length ? `<button class="link blue" data-a="open" data-x="weeks">${t('Par semaine', 'By week')}</button>` : ''}</h2>
     ${items.length ? `${feedOf(items.slice(0, P.shown))}${items.length > P.shown ? `<button class="btn mt" data-a="moreHistory">${t('Afficher plus', 'Show more')}</button>` : ''}` : `<p class="note">${t('Aucune séance enregistrée pour l’instant.', 'No workouts logged yet.')}</p>`}`;
   return `<main class="page wide"><div class="bar"><h1><span>${esc(name) || t('Profil', 'Profile')}</span></h1><div class="capsule"><button data-a="editName" aria-label="${t('Modifier le nom', 'Edit name')}">${ic('pencil')}</button><button data-a="open" data-x="data" aria-label="${t('Exporter mes données', 'Export my data')}">${ic('share')}</button><button data-a="open" data-x="settings" aria-label="${t('Préférences', 'Preferences')}">${ic('gear')}</button></div></div>
     <div class="cols"><div>${left}</div><div>${right}</div></div></main>`;
@@ -5042,6 +5062,7 @@ TABS.home = () => {
     ${hero(z ? t('Cette semaine, à vous deux', 'This week, the two of you') : t('Cette semaine', 'This week'), n, n > 1 ? t('séances', 'workouts') : t('séance', 'workout'))}
     ${pair}
     ${weekBars(z ? [weekMinutes(db), weekMinutes(z)] : [weekMinutes(db)], t('Minutes d’entraînement par jour', 'Training minutes per day'))}
+    <button class="btn ghost" data-a="open" data-x="weeks">${t('Historique par semaine', 'Weekly history')}</button>
     ${z ? sleepPair(z) : ''}
     ${z ? `<h2 class="sec">${t('Dernière séance de ', 'Latest workout: ')}${esc(partnerName())}</h2>${last || `<p class="note">${t('Aucune séance partagée pour l’instant.', 'No shared workouts yet.')}</p>`}${last ? `<button class="btn ghost" data-a="duo">${t('Voir toutes ses séances', 'See all their workouts')}</button>` : ''}` : ''}
     <h2 class="sec">${t('Nos photos', 'Our photos')}${pics.length > 5 ? `<button class="link blue" data-a="open" data-x="moments">${t('Tout voir', 'See all')}</button>` : ''}</h2>
@@ -5058,6 +5079,70 @@ const SHARE_ROWS = () => [['workouts', t('Mes séances et performances', 'My wor
 const shareSection = () => `<h2 class="sec">${t('Ce que mon binôme voit', 'What my partner sees')}</h2><div class="grouped">${SHARE_ROWS().map(([k, l]) => `<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="t">${l}</span><label class="switch"><input type="checkbox" data-in="shareSwitch" data-k="${k}" ${sharePrefs()[k] ? 'checked' : ''} aria-label="${esc(l)}"><i></i></label></div>`).join('')}</div>`;
 A_.shareSwitch = (v, el) => { const P = { ...sharePrefs(), [el.dataset.k]: el.checked }; if (!P.workouts) P.photos = false; db.profile.share = P; persist(); refresh(); };
 A_.shareSwitchChange = () => {};
+
+</script>
+<script>
+/* STINT V3 — historique par semaine : liste de toutes les semaines, puis détail d’une semaine
+   (jours, comparaison avec la semaine d’avant, récupération, séances). Vaut aussi pour le binôme, en lecture seule. */
+'use strict';
+const weekRange = w => {
+  const a = C.parseDay(w), b = C.parseDay(C.addDays(w, 6)), L = C.L.en ? 'en-GB' : 'fr-FR', f = (d, o) => d.toLocaleDateString(L, o);
+  const y = b.getFullYear() !== C.parseDay(C.iso(0)).getFullYear() ? { year: 'numeric' } : {};
+  return f(a, a.getMonth() === b.getMonth() ? { day: 'numeric' } : { day: 'numeric', month: 'short' }) + ' – ' + f(b, { day: 'numeric', month: 'short', ...y });
+};
+const weekLabel = w => { const now = C.weekStart(C.iso(0)); return w === now ? t('Cette semaine', 'This week') : w === C.addDays(now, -7) ? t('Semaine dernière', 'Last week') : ''; };
+const weekTotals = items => ({ n: items.length, min: C.sum(items, C.duration), kg: C.sum(items.filter(a => !a.s), C.volume), km: C.sum(items.filter(a => a.s === 1), C.volume), m: C.sum(items.filter(a => a.s === 2), C.volume) });
+const itemsOfWeek = w => C.ordered(db).filter(a => C.weekStart(a.day) === w);
+const viewAs = (partner, fn) => (partner ? asPartner(fn) : fn());
+const weekWho = p => (partnerData() ? `<div class="seg-wrap">${seg([[0, t('Moi', 'Me')], [1, esc(partnerName())]], p.partner ? 1 : 0, 'weeksWho')}</div>` : '');
+
+SCREENS.weeks = p => {
+  if (p.partner && !partnerData()) p.partner = false;
+  const body = viewAs(p.partner, () => {
+    const rows = C.weekHistory(db), shown = p.shown || 20;
+    if (!rows.length) return emptyState('calendar', t('Aucune semaine à afficher', 'No weeks to show'), p.partner ? t('Aucune séance partagée.', 'No shared workouts.') : t('Dès ta première séance, chaque semaine apparaîtra ici.', 'Every week will appear here from your first workout.'));
+    const line = r => {
+      if (r.gap) return `<div class="srow card-row weekgap"><span class="m">${plural(r.gap, 'semaine sans séance', 'semaines sans séance', 'week without a workout', 'weeks without a workout')}</span></div>`;
+      const T = weekTotals(r.items), tag = weekLabel(r.w), dist = [T.kg ? bigVol(T.kg).join(' ') : '', T.km ? C.num(T.km, 1) + ' km' : '', T.m ? C.num(T.m, 0) + ' m' : ''].filter(Boolean);
+      return `<button class="card srow" data-a="week" data-x="${r.w}"><span class="m"><h3>${esc(tag || weekRange(r.w))}</h3><small>${tag ? esc(weekRange(r.w)) + '<br>' : ''}${T.n ? plural(T.n, 'séance', 'séances', 'workout', 'workouts') + ' · ' + fmtDur(T.min) : t('Pas encore de séance', 'No workouts yet')}</small></span><em>${dist.join('<br>')}</em>${ic('right', 18, 'faint')}</button>`;
+    };
+    const active = rows.filter(r => r.items && r.items.length).length, W = C.weekly(db, 12, 'duration');
+    return `${hero(t('Avec au moins une séance', 'With at least one workout'), active, active > 1 ? t('semaines', 'weeks') : t('semaine', 'week'))}
+      <h2 class="sec">${t('Heures par semaine', 'Hours per week')}</h2>${barChart(W.map(x => x.v), W.map(x => C.shortDate(x.w)), (h, full) => (full ? C.hm(h * 60) : C.num(h, 1) + ' h'), { label: t('Heures d’entraînement, 12 dernières semaines', 'Training hours, last 12 weeks') })}
+      <h2 class="sec">${t('Toutes les semaines', 'All weeks')}</h2><div class="feed rows">${rows.slice(0, shown).map(line).join('')}</div>
+      ${rows.length > shown ? `<button class="btn mt" data-a="weeksMore">${t('Afficher plus', 'Show more')}</button>` : ''}`;
+  });
+  return navBar(backBtn(), t('Historique par semaine', 'Weekly history'), '', true) + `<main class="page">${weekWho(p)}${body}</main>`;
+};
+A_.weeksWho = x => { const L = topL(); L.p.partner = x === '1'; L.p.shown = 20; paint(L); };
+A_.weeksMore = () => { const L = topL(); L.p.shown = (L.p.shown || 20) + 20; paint(L); };
+A_.week = x => push('week', { w: x, partner: !!topL().p.partner });
+A_.weekMove = x => { const L = topL(); L.p.w = C.addDays(L.p.w, 7 * +x); paint(L); };
+
+SCREENS.week = p => {
+  if (p.partner && !partnerData()) p.partner = false;
+  return viewAs(p.partner, () => {
+    const w = p.w, items = itemsOfWeek(w), T = weekTotals(items), B = weekTotals(itemsOfWeek(C.addDays(w, -7))), now = C.weekStart(C.iso(0));
+    const first = db.items.reduce((m, a) => (a.day < m ? a.day : m), w), last = db.items.reduce((m, a) => (a.day > m ? a.day : m), C.iso(0));
+    const days = Array.from({ length: 7 }, (_, k) => C.addDays(w, k)), mins = days.map(d => C.sum(items.filter(a => a.day === d), C.duration));
+    const cmp = [
+      [t('Séances', 'Workouts'), T.n, B.n, v => C.num(v, 0)],
+      [t('Durée', 'Duration'), T.min, B.min, fmtDur],
+      [t('Volume muscu', 'Strength volume'), T.kg, B.kg, v => bigVol(v).join(' ').replace(/tonnes$/, 't')],
+      [t('Course', 'Running'), T.km, B.km, v => C.num(v, 1) + ' km'],
+      [t('Natation', 'Swimming'), T.m, B.m, v => C.num(v, 0) + ' m']].filter(r => r[1] || r[2]).map(([k, a, b, f]) => { const M = Math.max(a, b) || 1; return `<div class="cmp"><div class="cmp-k">${k}</div><div class="cmp-r"><span>${t('Semaine', 'Week')}</span><i style="--w:${a / M * 100}%"></i><b>${f(a)}</b></div><div class="cmp-r her"><span>${t('Avant', 'Before')}</span><i style="--w:${b / M * 100}%"></i><b>${f(b)}</b></div></div>`; }).join('');
+    const D = days.map(d => db.days[d] || {}), nights = D.map(y => y[7]).filter(v => v != null), food = D.map(y => y[6]).filter(Boolean).map(C.kcal), form = D.map(y => y[9]).filter(v => v != null), avg = l => l.reduce((s, v) => s + +v, 0) / l.length;
+    const rec = [nights.length ? [t('Sommeil moyen', 'Average sleep'), C.hm(avg(nights)) + ' · ' + plural(nights.length, 'nuit', 'nuits', 'night', 'nights')] : 0, food.length ? [t('Calories moyennes', 'Average calories'), C.num(avg(food), 0) + ' kcal · ' + plural(food.length, 'jour', 'jours', 'day', 'days')] : 0, form.length ? [t('État de forme moyen', 'Average readiness'), C.num(avg(form), 1) + '/5'] : 0].filter(Boolean);
+    let feed = items.map(sessionCard).join(''); if (p.partner) feed = feed.replace(/data-a="session"/g, 'data-a="duoSession"');
+    return navBar(backBtn(), p.partner ? esc(partnerName()) : t('Semaine', 'Week'), '', true) + `<main class="page">
+      <div class="headline"><div class="k">${esc(weekRange(w))}</div><div style="display:flex;gap:8px"><button class="pill icon" data-a="weekMove" data-x="-1" ${w <= C.weekStart(first) ? 'disabled' : ''} aria-label="${t('Semaine précédente', 'Previous week')}">${ic('left')}</button><button class="pill icon" data-a="weekMove" data-x="1" ${w >= C.weekStart(last) ? 'disabled' : ''} aria-label="${t('Semaine suivante', 'Next week')}">${ic('right')}</button></div></div>
+      ${hero(weekLabel(w) || t('Cette semaine-là', 'That week'), T.n, T.n > 1 ? t('séances', 'workouts') : t('séance', 'workout'))}
+      ${weekBars([mins], t('Minutes d’entraînement par jour', 'Training minutes per day'), w === now ? undefined : -1)}
+      <h2 class="sec">${t('Séances', 'Workouts')}</h2>${feed ? `<div class="feed rows">${feed}</div>` : `<p class="note">${t('Aucune séance cette semaine-là.', 'No workouts that week.')}</p>`}
+      ${cmp ? `<h2 class="sec">${t('Par rapport à la semaine d’avant', 'Compared with the week before')}</h2><div class="card">${cmp}</div>` : ''}
+      ${rec.length ? `<h2 class="sec">${t('Récupération', 'Recovery')}</h2>${facts(rec)}` : ''}</main>`;
+  });
+};
 
 </script>
 <script>window.FAAB_SITE = 1; window.STINT_CLOUD = {"url": "https://wxmxljpvwatwqokahtod.supabase.co", "key": "sb_publishable_UHSnnx7pHSCskk0WiBJdFw_181VtxHG"};</script>
