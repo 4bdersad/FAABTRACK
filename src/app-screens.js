@@ -15,7 +15,7 @@ TABS.workouts = () => {
     ${(m => hero(t('Ce mois-ci', 'This month'), m.length, s === 0 ? (m.length === 1 ? t('séance de musculation', 'strength workout') : t('séances de musculation', 'strength workouts')) : (m.length === 1 ? t('séance', 'workout') : t('séances', 'workouts')) + ' · ' + (s === 1 ? C.num(C.sum(m, C.volume), 1) + ' km' : C.num(C.sum(m, C.volume), 0) + ' m')))(items.filter(a => a.day.slice(0, 7) === C.iso(0).slice(0, 7)))}
     <button class="btn start mt" data-a="log" data-x="${s}">${ic('plus')}<span>${t('Saisir une séance', 'Log a workout')}</span></button>
     <h2 class="sec">${t('Routines', 'Routines')}</h2>
-    <div class="duo"><button class="tile" data-a="newRoutine" data-x="${s}">${ic('clipboard', 26)}<span>${t('Créer', 'New routine')}</span></button><button class="tile" data-a="open" data-x="routines">${ic('list', 26)}<span>${t('Mes routines', 'My routines')}</span></button></div>
+    <div class="duo"><button class="tile" data-a="newRoutine" data-x="${s}">${ic('clipboard', 26)}<span>${t('Créer', 'New routine')}</span></button><button class="tile" data-a="open" data-x="routines">${ic('list', 26)}<span>${t('Mes routines', 'My routines')}</span></button></div>${theirRoutinesLink()}
     ${s === 0 ? `<button class="short mt" data-a="catalog" style="width:100%">${ic('search')}<span style="flex:1">${t('Catalogue d’exercices', 'Exercise library')}</span><span class="muted">${cat.length}</span>${ic('right', 18, 'faint')}</button>` : ''}
     ${plans.length ? `<div class="mt grouped">${plans.slice(0, 6).map(a => `<div class="row"><span class="ico">${ic(sportIcon(a.s), 20)}</span><button data-a="routine" data-x="${esc(a.id)}" style="min-height:44px"><div class="t">${sessionName(a)}</div><div class="s">${routineSummary(a)}</div></button><button class="pill" data-a="useRoutine" data-x="${esc(a.id)}">${t('Utiliser', 'Use')}</button></div>`).join('')}</div>` : ''}
     ${items.length ? `<h2 class="sec">${t('Dernières séances', 'Recent workouts')}</h2>${feedOf(items.slice(0, 8))}` : ''}
@@ -35,12 +35,12 @@ TABS.profile = () => {
   const headline = { duration: () => [C.num(cur, 1), t('heures d’entraînement', 'hours of training')], volume: () => { const [n, u] = bigVol(cur); return [n, u + ' ' + t('soulevés', 'lifted')]; }, reps: () => [C.num(cur, 0), t('répétitions', 'reps')], run: () => [C.num(cur, 1), t('km de course', 'km run')], swim: () => [C.num(cur, 0), t('mètres de natation', 'metres swum')] }[P.metric]();
   const periods = [[5, t('Dernier mois', 'Last month')], [13, t('3 derniers mois', 'Last 3 months')], [26, t('6 derniers mois', 'Last 6 months')], [52, t('12 derniers mois', 'Last 12 months')]];
   const labels = W.map(w => C.shortDate(w.w));
-  const dash = [['stats', 'chart', t('Statistiques', 'Statistics')], ['catalog', 'workout', t('Exercices', 'Exercises')], ['calendar', 'calendar', t('Calendrier', 'Calendar')], ['weeks', 'clock', t('Par semaine', 'By week')], ['recovery', 'leaf', t('Récupération', 'Recovery')], ['routines', 'clipboard', t('Routines', 'Routines')], ['data', 'data', t('Mes données', 'My data')], ['method', 'book', t('Méthode et sources', 'Method & sources')], ['settings', 'globe', t('Préférences', 'Preferences')]];
+  const dash = [['stats', 'chart', t('Statistiques', 'Statistics')], ['catalog', 'workout', t('Exercices', 'Exercises')], ['calendar', 'calendar', t('Calendrier', 'Calendar')], ['weeks', 'clock', t('Par semaine', 'By week')], ['days', 'moon', t('Jour par jour', 'Day by day')], ['recovery', 'leaf', t('Récupération', 'Recovery')], ['routines', 'clipboard', t('Routines', 'Routines')], ['data', 'data', t('Mes données', 'My data')], ['method', 'book', t('Méthode et sources', 'Method & sources')], ['settings', 'globe', t('Préférences', 'Preferences')]];
   const left = `
     <div class="who"><button class="avatar" data-a="avatar" aria-label="${t('Photo de profil', 'Profile photo')}">${db.profile.avatar ? `<img alt="" src="${db.profile.avatar}">` : esc(ini)}</button>
       <div><h2>${esc(name) || `<span class="muted">${t('Ajoute ton nom', 'Add your name')}</span>`}</h2><div class="trio"><div><small>${t('Séances', 'Workouts')}</small><b>${db.items.length}</b></div><div><small>${t('Heures', 'Hours')}</small><b>${C.num(C.sum(db.items, C.duration) / 60, 0)}</b></div><div><small>${t('Semaines', 'Weeks')}</small><b>${weeksActive}</b></div></div></div></div>
     ${hero(t('Cette semaine', 'This week'), headline[0], headline[1])}<div class="headline"><h2 class="sec" style="margin:0">${t('Évolution', 'Trend')}</h2><button class="select-link" data-a="profPeriod">${periods.find(p => p[0] === P.weeks)[1]}${ic('down', 18)}</button></div>
-    ${barChart(W.map(w => w.v), labels, fmt, { share: .5, label: t('Histogramme hebdomadaire', 'Weekly histogram') })}
+    ${barChart(W.map(w => w.v), labels, fmt, { share: .5, label: t('Histogramme hebdomadaire', 'Weekly histogram'), tap: { a: 'week2', keys: W.map(w => w.w) } })}
     <div class="chips" role="group">${[['duration', t('Durée', 'Duration')], ['volume', t('Volume', 'Volume')], ['reps', t('Répétitions', 'Reps')], ['run', t('Course · km', 'Run · km')], ['swim', t('Natation · m', 'Swim · m')]].map(([k, l]) => chip(l, P.metric === k, 'profMetric', k)).join('')}</div>
     <p class="note" style="margin-top:0">${{ duration: t('Durée totale de toutes les séances, par semaine.', 'Total duration of all workouts, per week.'), volume: t('Somme charge × répétitions en musculation, par semaine.', 'Sum of weight × reps in strength workouts, per week.'), reps: t('Répétitions de musculation par semaine.', 'Strength reps per week.'), run: t('Distance de course à pied par semaine. Les allures sont dans Statistiques.', 'Running distance per week. Paces are in Statistics.'), swim: t('Distance de natation par semaine. Les allures sont dans Statistiques.', 'Swimming distance per week. Paces are in Statistics.') }[P.metric]}</p>`;
   const right = `
@@ -180,10 +180,8 @@ SCREENS.calendar = () => {
 };
 A_.calMove = x => { const m = S.cal || C.iso(0).slice(0, 7); let [y, mo] = m.split('-').map(Number); mo += +x; if (mo < 1) { mo = 12; y--; } if (mo > 12) { mo = 1; y++; } S.cal = y + '-' + String(mo).padStart(2, '0'); paint(topL()); };
 A_.calDay = x => {
-  const its = C.ordered(db).filter(a => a.day === x);
-  if (!its.length) return toast(t('Aucune séance ce jour-là', 'No workout on this day'));
-  if (its.length === 1) return A_.session(its[0].id);
-  menu(C.fmtDate(x), its.map(a => [sessionName(a) + ' · ' + fmtVol(a), sportIcon(a.s), () => A_.session(a.id)]));
+  if (x > C.iso(0)) return toast(t('Ce jour n’est pas encore arrivé', 'This day has not come yet'));
+  A_.day(x);
 };
 
 const cycleLine = () => { if (!db.cycle.on) return t('Désactivé', 'Off'); const c = C.cycleInfo(db, C.iso(0)); return c.last ? (c.ongoing ? t('Règles en cours · jour ', 'Period · day ') + c.day : t('Jour ', 'Day ') + c.day + t(' du cycle', ' of cycle')) : t('Aucune date saisie', 'No date logged'); };

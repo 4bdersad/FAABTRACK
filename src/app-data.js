@@ -57,7 +57,8 @@ SCREENS.sleep = () => {
     <div class="grid2">${field(t('Heures', 'Hours'), valIn('sH', v != null ? Math.floor(v / 60) : '', '0', 'int'))}${field('Minutes', valIn('sM', v != null ? v % 60 : '', '0', 'int'))}</div>
     <button class="btn primary" data-a="saveSleep">${t('Enregistrer', 'Save')}</button>${v != null ? `<button class="btn ghost danger" data-a="clearDay" data-x="7">${t('Effacer cette saisie', 'Clear this entry')}</button>` : ''}</div>
     <div class="headline"><div class="k">${avg7.length ? C.hm(C.sum(avg7, x => x.v) / avg7.length) : '—'} <span>${t('moyenne 7 nuits saisies', 'avg of logged nights (7 d)')}</span></div></div>
-    ${known.length ? barChart(last.map(x => (x.v || 0) / 60), last.map(x => C.shortDate(x.day)), (h, f) => (f ? C.hm(h * 60) : C.num(h, 0) + ' h'), { label: t('Sommeil sur 14 jours', 'Sleep over 14 days') }) : `<p class="note">${t('Aucune nuit saisie.', 'No nights logged.')}</p>`}
+    ${known.length ? barChart(last.map(x => (x.v || 0) / 60), last.map(x => C.shortDate(x.day)), (h, f) => (f ? C.hm(h * 60) : C.num(h, 0) + ' h'), { label: t('Sommeil sur 14 jours', 'Sleep over 14 days'), tap: { a: 'day', keys: last.map(x => x.day), none: t('nuit non notée', 'not logged') } }) : `<p class="note">${t('Aucune nuit saisie.', 'No nights logged.')}</p>`}
+    <button class="btn ghost" data-a="open" data-x="days">${t('Remonter dans l’historique', 'Browse the history')}</button>
     <p class="note mt">${t('Sommeil déclaré. Les jours sans saisie restent vides, jamais remplacés par des exemples. Une nuit isolée ne suffit pas à anticiper une performance.', 'Self-reported sleep. Days without an entry stay empty, never filled with examples. One night alone cannot predict performance.')}</p></main>`;
 };
 A_.saveSleep = () => {
@@ -130,7 +131,7 @@ SCREENS.stats = () => {
   return navBar(backBtn(), t('Statistiques', 'Statistics'), '', true) + `<main class="page">
     <div class="seg-wrap">${seg([[7, t('7 j', '7 d')], [28, t('28 j', '28 d')], [90, t('90 j', '90 d')], [365, t('1 an', '1 yr')]], days, 'statDays')}</div>
     ${hero(t('Charge', 'Load'), C.num(C.sum(its, C.load), 0), t('UA sur ', 'AU over ') + (days === 365 ? t('1 an', '1 year') : days + t(' jours', ' days')))}
-    ${barChart(loads, keys.map(k => (weekly ? C.shortDate(k) : days <= 7 ? C.parseDay(k).toLocaleDateString(C.L.en ? 'en-GB' : 'fr-FR', { weekday: 'short' }) : C.shortDate(k))), (v, f) => C.num(v, 0), { label: t('Charge', 'Load') })}
+    ${barChart(loads, keys.map(k => (weekly ? C.shortDate(k) : days <= 7 ? C.parseDay(k).toLocaleDateString(C.L.en ? 'en-GB' : 'fr-FR', { weekday: 'short' }) : C.shortDate(k))), (v, f) => C.num(v, 0), { label: t('Charge', 'Load'), tap: { a: weekly ? 'week2' : 'day', keys } })}
     <p class="note">${t('UA = minutes × effort global /10 (session RPE). ', 'AU = minutes × session effort /10 (session RPE). ')}${weekly ? t('Barres hebdomadaires.', 'Weekly bars.') : t('Les jours sans saisie valent 0 enregistré.', 'Days without entries show 0 logged.')}</p>
 
     <h2 class="sec">${t('Par discipline', 'By sport')}</h2>

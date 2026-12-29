@@ -298,8 +298,8 @@ async function saveDraft() {
   const arr = isPlan ? db.plans : db.items, k = arr.findIndex(x => x.id === a.id);
   arr[k < 0 ? arr.length : k] = a;
   if (!persist()) return;
-  const was = isPlan; draft = null; dirty = false;
-  closeAll(() => { if (!was) S.sport = a.s; refresh(); toast(was ? t('Routine enregistrée', 'Routine saved') : t('Séance enregistrée', 'Workout saved')); });
+  const was = isPlan, share = !was && k < 0 && a.day === C.iso(0) && !a.pics; draft = null; dirty = false;
+  closeAll(() => { if (!was) S.sport = a.s; refresh(); if (share) return sharePrompt(a.id); toast(was ? t('Routine enregistrée', 'Routine saved') : t('Séance enregistrée', 'Workout saved')); });
 }
 A_.saveDraft = () => saveDraft();
 

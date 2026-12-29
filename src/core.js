@@ -344,14 +344,17 @@ function hevyCSV(db, text, baseLength) {
 }
 
 /* ---------- Partage à deux : ce que l’autre personne peut voir ---------- */
-const SHARE_DEFAULT = { workouts: true, photos: true, nutrition: false, sleep: false, energy: false, cycle: false, notes: true };
+const SHARE_DEFAULT = { workouts: true, photos: true, nutrition: false, sleep: false, energy: false, cycle: false, notes: true, routines: true };
 /* Photos postées hors séance : [{ id, day, pic, text }]. Ce qui vient de l’autre personne est toujours filtré. */
 const okImage = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(s);
 const cleanPosts = a => (Array.isArray(a) ? a : []).filter(p => p && typeof p.id === 'string' && typeof p.pic === 'string' && typeof p.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(p.day)).map(p => ({ id: p.id, day: p.day, pic: p.pic, text: typeof p.text === 'string' ? p.text.slice(0, 140) : '' }));
 const allPics = z => [...new Set([...(z.items || []).flatMap(a => a.pics || []), ...cleanPosts(z.profile ? z.profile.posts : z.posts).map(p => p.pic)])];
+/* « Bravo » donnés aux séances et photos de l’autre personne : { identifiant: jour }. Partagés sous forme de liste. */
+const cleanLikes = l => (Array.isArray(l) ? l : Object.keys(l && typeof l === 'object' ? l : {})).filter(x => typeof x === 'string' && x.length < 80);
 function sharedView(db, prefs) {
   const P = { ...SHARE_DEFAULT, ...(prefs || {}) };
   const items = P.workouts ? db.items.map(a => { const c = copy(a); if (!P.photos) delete c.pics; if (!P.notes) { c.note = ''; if (!c.s) c.blocks.forEach(b => { b.note = ''; }); } delete c.mt; return c; }) : [];
+  const plans = P.routines ? db.plans.map(a => { const c = copy(a); delete c.mt; if (!P.notes) { c.note = ''; if (!c.s) c.blocks.forEach(b => { b.note = ''; }); } return c; }) : [];
   const days = {};
   for (const [d, y] of Object.entries(db.days)) {
     const o = {};
@@ -365,18 +368,21 @@ function sharedView(db, prefs) {
   /* Sommeil automatique : jours dont la valeur vient du raccourci (la version du serveur fait foi) et jours effacés à la main. */
   const auto = P.sleep ? Object.entries(who.sleepAuto || {}) : [], y7 = d => (db.days[d] || {})[7];
   const sleep = P.sleep ? { auto: auto.filter(([d, n]) => y7(d) === n.m).map(x => x[0]), off: auto.filter(([d]) => y7(d) == null).map(x => x[0]) } : undefined;
-  return { v: 1, name: who.name || '', ...mine, ...(sleep ? { sleep } : {}), share: P, items, extra: P.workouts ? db.extra : [], days, photos: {}, plans: [] };
+  return { v: 1, name: who.name || '', ...mine, ...(sleep ? { sleep } : {}), share: P, items, extra: P.workouts || P.routines ? db.extra : [], days, photos: {}, plans, likes: cleanLikes(who.likes) };
 }
 function partnerDb(view, baseLength) {
-  const z = { ...empty(), items: Array.isArray(view && view.items) ? view.items : [], extra: Array.isArray(view && view.extra) ? view.extra : [], days: (view && view.days) || {}, profile: { name: (view && view.name) || '', avatar: view && okImage(view.avatar) ? view.avatar : '', posts: cleanPosts(view && view.posts) } };
-  return valid(z, baseLength) ? z : null;
+  const z = { ...empty(), items: Array.isArray(view && view.items) ? view.items : [], extra: Array.isArray(view && view.extra) ? view.extra : [], days: (view && view.days) || {}, profile: { name: (view && view.name) || '', avatar: view && okImage(view.avatar) ? view.avatar : '', posts: cleanPosts(view && view.posts), likes: cleanLikes(view && view.likes) } };
+  if (!valid(z, baseLength)) return null;
+  /* Des routines illisibles ne doivent jamais masquer le reste. */
+  const plans = Array.isArray(view.plans) ? view.plans : []; if (plans.length && valid({ ...z, plans }, baseLength)) z.plans = plans;
+  return z;
 }
 
 const Core = { L, t, GROUPS, EQUIP, UPPER, LOWER, group, equipment, norm, alias, SPORTS, SPORT_SHORT, KINDS, STROKES, SET_TYPES, SET_MARK, SET_MARK_EN, unit,
   local, dayDate, iso, parseDay, addDays, weekStart, fmtDate, shortDate, round, num, parseNum, pace, clock, parseClock, dur, hm, sum,
   setKg, setReps, sumKg, blockMoving, volume, moving, rested, duration, paceSec, load, totalSets, totalReps, isVariable, heaviest, epley, WALK, newWalk, setFor, isWalkSet, walkKm, walkUp, walkKcal, walkSum, bodyWeight,
   KEY, V2KEY, LANGKEY, PREVKEY, V3KEY, V3LANGKEY, empty, copy, uid, newSet, rowFor, newDraft, valid, normalize, ordered, kcal, exerciseHistory, previousFor, recentExercises,
-  weekly, weekHistory, muscleSets, cycleInfo, dailyRows, sleepLoadContrast, readiness, datasetCSV, advice, hevyRows, parseCSV, hevyTime, hevyCSV, HEVY_MAP, SHARE_DEFAULT, sharedView, cleanPosts, allPics, partnerDb };
+  weekly, weekHistory, muscleSets, cycleInfo, dailyRows, sleepLoadContrast, readiness, datasetCSV, advice, hevyRows, parseCSV, hevyTime, hevyCSV, HEVY_MAP, SHARE_DEFAULT, sharedView, cleanPosts, cleanLikes, allPics, partnerDb };
 root.Core = Core;
 if (typeof module !== 'undefined') module.exports = Core;
 })(typeof window !== 'undefined' ? window : globalThis);

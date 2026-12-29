@@ -27,9 +27,9 @@ with sync_playwright() as p:
         shot('accueil')
         pg.locator('#root [data-a=open][data-x=weeks]').first.click(); pg.wait_for_timeout(500); x = top()
         check('Cette semaine' in x and 'Semaine dernière' in x and '3 semaines sans séance' in x, 'liste : semaine en cours, dernière, semaines vides réunies')
-        check(pg.locator('.layer [data-a=week]').count() == 4 and '3 séances · 2 h 18' in x, 'quatre semaines, total de la semaine dernière')
+        check(pg.locator('.layer .card[data-a=week]').count() == 4 and '3 séances · 2 h 18' in x, 'quatre semaines, total de la semaine dernière')
         check(fits(), f'liste sans débordement ({width})'); shot('liste')
-        pg.locator('.layer [data-a=week]').nth(1).click(); pg.wait_for_timeout(500); x = top()
+        pg.locator('.layer .card[data-a=week]').nth(1).click(); pg.wait_for_timeout(500); x = top()
         check(all(s in x for s in ('Push', 'Footing', 'Pull')) and 'Haut du corps' not in x and 'Jambes' not in x, 'détail : du lundi au dimanche seulement')
         check('6,0 km' in x or '6 km' in x, 'détail : distance de course'); check('7 h 30' in x and '2 nuits' in x, 'détail : sommeil moyen')
         check(pg.evaluate("topL().el.querySelectorAll('.bars7 .me').length") == 3 and pg.evaluate("topL().el.querySelectorAll('.bars7 .today').length") == 0, 'barres des jours')
@@ -45,8 +45,8 @@ with sync_playwright() as p:
         # Binôme fictif, lecture seule
         pg.evaluate("""()=>{const z=C.copy(db);z.items=[{...C.copy(findItem('l2')),id:'h1',name:'Course de Lina',pics:[]}];z.profile.name='Lina';DUO.view=C.sharedView(z);refresh();paint(topL())}""")
         pg.locator('.layer [data-a=weeksWho][data-x="1"]').click(); x = top()
-        check(pg.locator('.layer [data-a=week]').count() == 2, 'binôme : ses semaines'); shot('binome')
-        pg.locator('.layer [data-a=week]').nth(1).click(); pg.wait_for_timeout(500); check('Course de Lina' in top() and 'Push' not in top(), 'binôme : sa semaine')
+        check(pg.locator('.layer .card[data-a=week]').count() == 2, 'binôme : ses semaines'); shot('binome')
+        pg.locator('.layer .card[data-a=week]').nth(1).click(); pg.wait_for_timeout(500); check('Course de Lina' in top() and 'Push' not in top(), 'binôme : sa semaine')
         pg.locator('.layer [data-a=duoSession]').last.click(); pg.wait_for_timeout(500); check('Course de Lina' in top(), 'binôme : sa séance')
         check(pg.evaluate("findItem('l1') && !findItem('h1')"), 'mon journal reste en place')
         pg.evaluate("back()"); pg.wait_for_timeout(400); pg.evaluate("back()"); pg.wait_for_timeout(400); pg.evaluate("C.L.en=true;paint(topL())"); check('Weekly history' in top() and 'undefined' not in top() and 'NaN' not in top(), 'anglais'); 

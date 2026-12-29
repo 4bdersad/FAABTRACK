@@ -11,7 +11,7 @@ with sync_playwright() as p:
     check('première séance' in tab(), 'journal vide : aucune statistique inventée')
     # Préparation physique saisie par l'écran.
     ev("startDraft(0)"); q.wait_for_timeout(400); L().locator('[data-a=prep][data-x="1"]').click(); L().locator('[data-f=minutes]').first.fill('40'); L().locator('[data-f=rpe]').first.fill('6')
-    ev("draft.blocks.push({ i: 0, note: '', sets: [{ ...C.newSet(), kg: 20, reps: 10 }] })"); L().locator('[data-a=saveDraft]').click(); q.wait_for_timeout(700)
+    ev("draft.blocks.push({ i: 0, note: '', sets: [{ ...C.newSet(), kg: 20, reps: 10 }] })"); L().locator('[data-a=saveDraft]').click(); q.wait_for_timeout(700); ev('A_.sheetX()'); q.wait_for_timeout(300)
     check(ev("db.items.length === 1 && db.items[0].prep === true && db.items[0].s === 0"), 'préparation physique enregistrée')
     ev("(() => { const add = (n, s, o) => db.items.push({ ...C.newDraft(s), day: C.iso(-n), ...o }), st = (kg, reps) => [{ i: 0, note: '', sets: [{ ...C.newSet(), kg, reps }, { ...C.newSet(), kg, reps }] }], ru = (m, sec) => [{ ...C.rowFor(1), m, sec }];"
        "add(0, 0, { minutes: 60, rpe: 8, blocks: st(100, 5) }); add(9, 0, { minutes: 50, rpe: 7, blocks: st(95, 5) }); add(3, 1, { minutes: 30, rpe: 5, blocks: ru(6000, 1800) }); add(5, 1, { minutes: 45, rpe: '', blocks: ru(8000, 2700) }); add(2, 2, { minutes: 30, rpe: 4, blocks: [{ ...C.rowFor(2), n: 10, m: 100, sec: 120 }] });"

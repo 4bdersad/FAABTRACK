@@ -27,13 +27,14 @@ const nights14 = x => Array.from({ length: 14 }, (_, k) => { const day = C.addDa
 function theirSleep(z) {
   const l = nights14(z), wk = l.slice(7).filter(n => n.v != null); if (!l.some(n => n.v != null)) return '';
   const last = l[13].v;
-  return `<h2 class="sec">${t('Son sommeil', 'Their sleep')}</h2>${facts([[t('Cette nuit', 'Last night'), last != null ? C.hm(last) : '—'], [t('Moyenne sur 7 jours', '7-day average'), wk.length ? C.hm(C.sum(wk, n => n.v) / wk.length) : '—'], [t('Nuits reçues', 'Nights received'), wk.length + ' / 7']])}<div class="mt">${barChart(l.map(n => (n.v || 0) / 60), l.map(n => C.shortDate(n.day)), (h, f) => (f ? C.hm(h * 60) : C.num(h, 0) + ' h'), { label: t('Son sommeil sur 14 jours', 'Their sleep over 14 days') })}</div>`;
+  return `<h2 class="sec">${t('Son sommeil', 'Their sleep')}</h2>${facts([[t('Cette nuit', 'Last night'), last != null ? C.hm(last) : '—'], [t('Moyenne sur 7 jours', '7-day average'), wk.length ? C.hm(C.sum(wk, n => n.v) / wk.length) : '—'], [t('Nuits reçues', 'Nights received'), wk.length + ' / 7']])}<div class="mt">${barChart(l.map(n => (n.v || 0) / 60), l.map(n => C.shortDate(n.day)), (h, f) => (f ? C.hm(h * 60) : C.num(h, 0) + ' h'), { label: t('Son sommeil sur 14 jours', 'Their sleep over 14 days'), tap: { a: 'duoDay', keys: l.map(n => n.day), none: t('nuit non reçue', 'not received') } })}</div>`;
 }
 function sleepPair(z) {
   const A = nights14(db)[13].v, B = nights14(z)[13].v; if (A == null && B == null) return '';
   const M = Math.max(A || 0, B || 0) || 1, line = (n, v, c) => `<div class="cmp-r ${c}"><span>${esc(n)}</span><i style="--w:${(v || 0) / M * 100}%"></i><b>${v != null ? C.hm(v) : '—'}</b></div>`;
-  return `<h2 class="sec">${t('Votre nuit', 'Your night')}</h2><button class="card sleep2" data-a="duo">${line(myName(), A, '')}${line(partnerName(), B, 'her')}</button>`;
+  return `<h2 class="sec">${t('Votre nuit', 'Your night')}</h2><button class="card sleep2" data-a="open" data-x="days">${line(myName(), A, '')}${line(partnerName(), B, 'her')}</button>`;
 }
+const duoRow = (a, i, l, v) => `<button class="row tap" data-a="${a}"><span class="ico">${ic(i, 20)}</span><span class="t">${l}</span><span class="v">${v}${ic('right', 18, 'chev')}</span></button>`;
 const weekCount = x => x.items.filter(a => C.weekStart(a.day) === C.weekStart(C.iso(0))).length;
 
 SCREENS.duo = () => {
@@ -49,9 +50,10 @@ SCREENS.duo = () => {
   const theirs = C.weekly(z, 8, 'duration');
   const feed = asPartner(() => C.ordered(db).slice(0, 15).map(a => sessionCard(a).replace('data-a="session"', 'data-a="duoSession"')).join(''));
   return navBar(backBtn(), esc(partnerName()), '', true) + `<main class="page">
-    ${hero(t('Cette semaine', 'This week'), weekCount(z), weekCount(z) > 1 ? t('séances', 'workouts') : t('séance', 'workout'))}${weekBars(both, t('Minutes d’entraînement par jour', 'Training minutes per day'))}<div class="card">${bars}</div>
+    ${hero(t('Cette semaine', 'This week'), weekCount(z), weekCount(z) > 1 ? t('séances', 'workouts') : t('séance', 'workout'))}${weekBars(both, t('Minutes d’entraînement par jour', 'Training minutes per day'), undefined, { a: 'duoDay', keys: weekDays(C.weekStart(C.iso(0))) })}<div class="card">${bars}</div>
+    <div class="grouped mt2">${duoRow('duoRoutines', 'clipboard', t('Ses routines', 'Their routines'), z.plans.length || '')}${duoRow('duoDays', 'moon', t('Son historique jour par jour', 'Their day-by-day history'), '')}</div>
     ${theirSleep(z)}
-    <h2 class="sec">${t('Ses 8 dernières semaines', 'Their last 8 weeks')}</h2>${barChart(theirs.map(x => x.v), theirs.map(x => C.shortDate(x.w)), (h, full) => (full ? C.hm(h * 60) : C.num(h, 1) + ' h'))}
+    <h2 class="sec">${t('Ses 8 dernières semaines', 'Their last 8 weeks')}</h2>${barChart(theirs.map(x => x.v), theirs.map(x => C.shortDate(x.w)), (h, full) => (full ? C.hm(h * 60) : C.num(h, 1) + ' h'), { tap: { a: 'duoWeek', keys: theirs.map(x => x.w) } })}
     <h2 class="sec">${t('Ses dernières séances', 'Their latest workouts')}</h2>${feed ? `<div class="feed rows">${feed}</div>` : `<p class="note">${t('Aucune séance partagée.', 'No shared workouts.')}</p>`}
     <p class="note mt">${t('Tu vois seulement ce que ton binôme choisit de partager, en lecture seule.', 'You only see what your partner chooses to share, read-only.')}</p></main>`;
 };
@@ -105,50 +107,8 @@ A_.postDel = async x => {
 };
 SCREENS.moments = () => { const l = moments(); return navBar(backBtn(), t('Nos photos', 'Our photos'), '', true) + `<main class="page"><div class="mt">${postBtn('primary')}</div><div class="mt">${l.length ? wall(l) : emptyState('image', t('Aucune photo', 'No photos yet'))}</div></main>`; };
 
-/* ---------- Accueil : moi et mon binôme ---------- */
-/* La dernière séance de l’autre, en entier sur l’Accueil. */
-function theirWorkout() {
-  return asPartner(() => {
-    const a = C.ordered(db)[0]; if (!a) return '';
-    const facts3 = [[t('Durée', 'Duration'), fmtDur(C.duration(a))], [a.s ? 'Distance' : 'Volume', fmtVol(a)], a.s ? [t('Allure', 'Pace'), paceLabel(a)] : [t('Séries', 'Sets'), C.totalSets(a)]];
-    const best = b => b.sets.filter(x => x.kind !== 1).reduce((m, x) => (!m || C.setKg(x) > C.setKg(m) ? x : m), null) || b.sets[0];
-    const lines = a.s ? a.blocks.map(b => `<li><span>${b.n > 1 ? b.n + ' × ' : ''}${C.num(b.m, 0)} m</span><em>${C.clock(C.blockMoving(b))}</em></li>`) : a.blocks.map(b => `<li><span>${b.sets.length} × ${exName(b.i)}</span><em>${b.sets.length ? restSet(best(b)) : ''}</em></li>`);
-    return `<button class="theirs" data-a="duoSession" data-x="${esc(a.id)}"><span class="h">${face(db, partnerName())}<span><b>${sessionName(a)}</b><small>${esc(C.fmtDate(a.day))}</small></span>${ic('right', 18, 'faint')}</span><span class="trio">${facts3.map(([k, v]) => `<span><small>${k}</small><b>${v}</b></span>`).join('')}</span><ul>${lines.slice(0, 4).join('')}</ul>${lines.length > 4 ? `<small>+ ${a.s ? plural(lines.length - 4, 'bloc', 'blocs', 'block', 'blocks') : plural(lines.length - 4, 'exercice', 'exercices', 'exercise', 'exercises')}</small>` : ''}</button>`;
-  });
-}
-TABS.home = () => {
-  const today = C.iso(0), ws = C.weekStart(today), items = C.ordered(db), z = partnerData(), y = db.days[today] || {};
-  const mine = weekCount(db), theirs = z ? weekCount(z) : 0, n = mine + theirs, mins = x => fmtDur(C.sum(x.items.filter(a => a.day >= ws), C.duration));
-  const who = (x, name, k, cls, a) => `<button class="${cls}" data-a="${a}">${face(x, name)}<b>${esc(name)}</b><small>${plural(k, 'séance', 'séances', 'workout', 'workouts')}<br>${k ? mins(x) : t('rien cette semaine', 'nothing this week')}</small></button>`;
-  const pair = z ? `<div class="pair">${who(db, myName(), mine, 'mine', 'myProfile')}${who(z, partnerName(), theirs, 'hers duo-card', 'duo')}</div>`
-    : `<div class="card pad mt2"><b class="big">${t('Ajoute ton binôme', 'Add your partner')}</b><p>${t('Reliez vos deux comptes : cette page montrera ses séances et vos photos à tous les deux.', 'Link your two accounts: this page will show their workouts and photos from both of you.')}</p><button class="btn" data-a="cloud">${t('Compte et partage', 'Account & sharing')}</button></div>`;
-  const last = z ? theirWorkout() : '', pics = moments();
-  const plan = db.plans[0], rec = [
-    ['nutrition', 'food', t('Nutrition', 'Nutrition'), y[6] ? C.num(C.kcal(y[6]), 0) + ' kcal' : t('À noter', 'Not logged')],
-    ['sleep', 'moon', t('Sommeil', 'Sleep'), y[7] != null ? C.hm(y[7]) : t('À noter', 'Not logged')],
-    ['readiness', 'pulse', t('État de forme', 'Readiness'), y[9] != null ? y[9] + '/5' : t('À noter', 'Not logged')],
-    ['cycle', 'drop', t('Cycle', 'Cycle'), cycleLine()]];
-  return `<main class="page"><div class="bar"><h1><span>${t('Accueil', 'Home')}</span></h1></div><p class="lead">${esc((x => x.charAt(0).toUpperCase() + x.slice(1))(C.fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })))}</p>
-    ${homeNotice()}
-    ${reducedMotion() ? `<div class="banner mt"><b>${t('Animations coupées', 'Animations are off')}</b><br>${t('Ton téléphone est réglé sur « Réduire les animations ». Tu peux les activer seulement pour FAABTRACK.', 'Your phone is set to Reduce Motion. You can turn animations on for FAABTRACK only.')}<button class="btn primary mt" data-a="motionOn">${t('Activer les animations', 'Turn on animations')}</button></div>` : ''}
-    ${hero(z ? t('Cette semaine, à vous deux', 'This week, the two of you') : t('Cette semaine', 'This week'), n, n > 1 ? t('séances', 'workouts') : t('séance', 'workout'))}
-    ${z ? pair : ''}
-    ${n ? weekBars(z ? [weekMinutes(db), weekMinutes(z)] : [weekMinutes(db)], t('Minutes d’entraînement par jour', 'Training minutes per day')) : ''}
-    <button class="btn ghost" data-a="open" data-x="weeks">${t('Historique par semaine', 'Weekly history')}</button>
-    ${perfCard()}
-    <h2 class="sec">${t('Aujourd’hui', 'Today')}</h2><div class="card pad">${plan ? `<b class="big">${sessionName(plan)}</b><p>${routineSummary(plan)}</p><button class="btn primary" data-a="useRoutine" data-x="${esc(plan.id)}">` : `<b class="big">${t('Prêt à t’entraîner ?', 'Ready to train?')}</b><p>${t('Le chrono démarre tout de suite, tu ajoutes les exercices au fur et à mesure.', 'The timer starts right away; add exercises as you go.')}</p><button class="btn primary" data-a="liveStart" data-x="0">`}${ic('pulse', 20)}${t('Démarrer la séance', 'Start workout')}</button></div>
-    ${z ? sleepPair(z) : ''}
-    ${z ? `<h2 class="sec">${t('Dernière séance de ', 'Latest workout: ')}${esc(partnerName())}</h2>${last || `<p class="note">${t('Aucune séance partagée pour l’instant.', 'No shared workouts yet.')}</p>`}${last ? `<button class="btn ghost" data-a="duo">${t('Voir toutes ses séances', 'See all their workouts')}</button>` : ''}` : ''}
-    <h2 class="sec">${z ? t('Nos photos', 'Our photos') : t('Mes photos', 'My photos')}${pics.length > 5 ? `<button class="link blue" data-a="open" data-x="moments">${t('Tout voir', 'See all')}</button>` : ''}</h2>
-    ${pics.length ? wall(pics.slice(0, 5)) : `<p class="note">${z ? t('Les photos que vous postez et celles de vos séances apparaissent ici.', 'Photos you post and photos from your workouts appear here.') : t('Les photos que tu ajoutes et celles de tes séances apparaissent ici.', 'Photos you add and photos from your workouts appear here.')}</p>`}${postBtn('mt')}
-    <h2 class="sec">${t('Récupération', 'Recovery')}<button class="link blue" data-a="open" data-x="recovery">${t('Tout voir', 'See all')}</button></h2>
-    <div class="feed rows">${rec.map(([k, i, l, v]) => `<button class="srow card-row" data-a="open" data-x="${k}">${ic(i)}<span class="m">${l}</span><em>${v}</em></button>`).join('')}</div>
-    ${items.length ? `<h2 class="sec">${t('Mes dernières séances', 'My recent workouts')}</h2>${feedOf(items.slice(0, 5))}${items.length > 5 ? `<button class="btn ghost" data-a="tab" data-x="profile">${t('Tout l’historique dans Profil', 'Full history in Profile')}</button>` : ''}` : ''}${z ? '' : pair}</main>`;
-};
-A_.myProfile = () => A_.tab('profile');
-
 /* Ce que l’autre voit. Séances et photos oui ; nutrition, sommeil, énergie et cycle non, par défaut. */
-const SHARE_ROWS = () => [['workouts', t('Mes séances et performances', 'My workouts and performance')], ['photos', t('Mes photos et mon portrait', 'My photos and profile picture')], ['notes', t('Mes notes de séance', 'My workout notes')], ['nutrition', t('Ma nutrition et mon poids', 'My nutrition and weight')], ['sleep', t('Mon sommeil', 'My sleep')], ['energy', t('Mon énergie du jour', 'My daily energy')], ['cycle', t('Mon suivi du cycle', 'My cycle tracking')]];
+const SHARE_ROWS = () => [['workouts', t('Mes séances et performances', 'My workouts and performance')], ['photos', t('Mes photos et mon portrait', 'My photos and profile picture')], ['routines', t('Mes routines', 'My routines')], ['notes', t('Mes notes de séance', 'My workout notes')], ['nutrition', t('Ma nutrition et mon poids', 'My nutrition and weight')], ['sleep', t('Mon sommeil', 'My sleep')], ['energy', t('Mon énergie du jour', 'My daily energy')], ['cycle', t('Mon suivi du cycle', 'My cycle tracking')]];
 const shareSection = () => `<h2 class="sec">${t('Ce que mon binôme voit', 'What my partner sees')}</h2><div class="grouped">${SHARE_ROWS().map(([k, l]) => `<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="t">${l}</span><label class="switch"><input type="checkbox" data-in="shareSwitch" data-k="${k}" ${sharePrefs()[k] ? 'checked' : ''} aria-label="${esc(l)}"><i></i></label></div>`).join('')}</div>`;
 A_.shareSwitch = (v, el) => { const P = { ...sharePrefs(), [el.dataset.k]: el.checked }; if (!P.workouts) P.photos = false; db.profile.share = P; persist(); refresh(); };
 A_.shareSwitchChange = () => {};

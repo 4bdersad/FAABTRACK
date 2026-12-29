@@ -234,18 +234,21 @@ A_.menuPick = x => { const sh = topSheet(); const it = sh.spec.items[+x]; closeS
 /* Échelle : 4 graduations « rondes » (1, 2, 5 × 10ⁿ). */
 function niceMax(v) { if (v <= 0) return 4; const raw = v / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 3 ? 3 : n <= 5 ? 5 : 10) * p * 4; }
 function chartWidth(share = 1) { const w = Math.min(window.innerWidth, window.innerWidth >= 1024 ? 1180 : 760) - (window.innerWidth < 375 ? 32 : 48); return Math.max(260, Math.round((window.innerWidth >= 1024 && share < 1 ? (w - 40) * share : w))); }
+/* opt.tap = { a, keys, cur, none } : chaque barre devient un bouton (action a, valeur keys[k]) ; cur : barre affichée ; none : texte d’une valeur absente. */
 function barChart(vals, labels, fmtY, opt = {}) {
   const W = opt.w || chartWidth(opt.share), H = opt.h || 200, L = 44, B = 26, T = 8, max = niceMax(Math.max(...vals, 0)), n = vals.length, step = (W - L - 6) / n, bw = Math.max(3, Math.min(34, step * .62));
   let g = '';
   for (let k = 0; k <= 4; k++) { const y = T + (H - T - B) * (1 - k / 4); g += `<line class="grid" x1="${L}" x2="${W}" y1="${y}" y2="${y}"/><text x="${L - 8}" y="${y + 4}" text-anchor="end">${fmtY(max * k / 4)}</text>`; }
-  const every = Math.max(1, Math.ceil(n / Math.floor((W - L) / 58)));
+  const every = n <= 7 && opt.tap ? 1 : Math.max(1, Math.ceil(n / Math.floor((W - L) / 58)));
   vals.forEach((v, k) => {
     const x = L + step * k + (step - bw) / 2, h = (H - T - B) * (v / max);
+    if (opt.tap) { const say = `${labels[k]} · ${v > 0 ? fmtY(v, true) : opt.tap.none || fmtY(0, true)}`; g += `<g class="wk${opt.tap.cur === opt.tap.keys[k] ? ' cur' : ''}" data-a="${opt.tap.a}" data-x="${esc(opt.tap.keys[k])}" role="button" tabindex="0" aria-label="${esc(say)}"><rect class="wk-hit" x="${(L + step * k).toFixed(1)}" y="${T}" width="${step.toFixed(1)}" height="${H - T}" rx="8"/>`; }
     if (v > 0) g += `<rect class="bar" x="${x.toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, h).toFixed(1)}" rx="2"><title>${esc(labels[k])} · ${fmtY(v, true)}</title></rect>`;
     if (k % every === 0) g += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(labels[k])}</text>`;
+    if (opt.tap) g += '</g>';
   });
   g += `<line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/><line class="axis" x1="${L}" x2="${W}" y1="${H - B}" y2="${H - B}"/>`;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || '')}">${g}</svg>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="${opt.tap ? 'group' : 'img'}" aria-label="${esc(opt.label || '')}">${g}</svg>`;
 }
 function lineChart(pts, fmtY, opt = {}) {
   const W = opt.w || chartWidth(), H = 210, L = 50, B = 26, T = 12, R = 14;
@@ -273,10 +276,12 @@ function hero(k, n, s, seg, id) {
   return `<section class="hero"><div class="hero-l"><strong class="hero-n"${id ? ` id="${id}"` : ''}>${n}</strong>${side && s ? `<span class="hero-u">${s}</span>` : ''}</div><span class="hero-s">${side ? k : k + ' · ' + s}</span>${seg ? `<div class="segs" aria-hidden="true">${Array.from({ length: seg[0] }, (_, j) => `<i class="${seg[1](j) ? 'on' : ''}"></i>`).join('')}</div>` : ''}</section>`;
 }
 /* Sept jours, du lundi au dimanche. sets : une liste de 7 valeurs par personne. */
-function weekBars(sets, label, today) {
+/* tap = { a, keys } : toucher un jour ouvre son détail. */
+function weekBars(sets, label, today, tap) {
   const names = C.t(['L', 'M', 'M', 'J', 'V', 'S', 'D'], ['M', 'T', 'W', 'T', 'F', 'S', 'S']), now = today ?? (new Date().getDay() + 6) % 7, mx = Math.max(1, ...sets.flat());
-  return `<div class="bars7${sets.length > 1 ? ' two' : ''}" role="img" aria-label="${esc(label)}">${names.map((d, k) => `<div class="${k === now ? 'today' : ''}"><span>${sets.map((v, w) => `<i class="${v[k] ? (w ? 'her' : 'me') : ''}" style="height:${Math.max(8, Math.round(v[k] / mx * 128))}px"></i>`).join('')}</span>${d}</div>`).join('')}</div>`;
+  return `<div class="bars7${sets.length > 1 ? ' two' : ''}" role="${tap ? 'group' : 'img'}" aria-label="${esc(label)}">${names.map((d, k) => `<${tap ? `button data-a="${tap.a}" data-x="${tap.keys[k]}" aria-label="${esc(C.fmtDate(tap.keys[k]))}"` : 'div'} class="${k === now ? 'today' : ''}"><span>${sets.map((v, w) => `<i class="${v[k] ? (w ? 'her' : 'me') : ''}" style="height:${Math.max(8, Math.round(v[k] / mx * 128))}px"></i>`).join('')}</span>${d}</${tap ? 'button' : 'div'}>`).join('')}</div>`;
 }
+const weekDays = w => Array.from({ length: 7 }, (_, k) => C.addDays(w, k));
 const weekMinutes = x => { const ws = C.weekStart(C.iso(0)); return Array.from({ length: 7 }, (_, k) => C.sum(x.items.filter(a => a.day === C.addDays(ws, k)), C.duration)); };
 /* Volume lisible en grand : 8 240 kg, puis 12,5 tonnes. */
 const bigVol = kg => (kg >= 10000 ? [C.num(kg / 1000, 1), t('tonnes', 'tonnes')] : [C.num(C.round(kg), 0), 'kg']);

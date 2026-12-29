@@ -21,6 +21,8 @@ with sync_playwright() as p:
         if loc is None and ev('layers.length') and not sel.startswith('.sheet') and q.locator('.layer').last.locator(sel).count(): loc = q.locator('.layer').last.locator(sel)
         (loc or q.locator(sel)).first.click(); q.wait_for_timeout(260)
     def fill(sel, v): q.locator(sel).first.fill(str(v)); q.wait_for_timeout(60)
+    def noprompt():
+        if q.locator('.sheet .post').count(): ev('A_.sheetX()'); q.wait_for_timeout(300)
     q.goto(URL); ev('localStorage.clear()'); q.reload(); q.wait_for_timeout(300)
 
     check(q.locator('.bar h1').inner_text() == 'Accueil' and 'Ajoute ton binôme' in q.locator('.page').inner_text(), 'écran initial = Accueil, invitation à relier le binôme')
@@ -60,18 +62,18 @@ with sync_playwright() as p:
     click('[data-a=addSet][data-x="0"]'); fill('[data-f="blocks.0.sets.1.kg"]', '60'); fill('[data-f="blocks.0.sets.1.reps"]', 8)
     check(ev('C.sumKg(draft.blocks[0])') == 955, 'deuxième série 8 × 60 → 955 kg')
     fill('[data-f="blocks.1.sets.0.kg"]', '12,5'); check(ev('draft.blocks[1].sets[0].kg') == 12.5, 'saisie à virgule (12,5)')
-    click('[data-a=saveDraft]'); q.wait_for_timeout(500)
+    click('[data-a=saveDraft]'); q.wait_for_timeout(500); noprompt()
     check(ev('db.items.length') == 1 and ev('C.sumKg(db.items[0].blocks[0])') == 955 and not ev('layers.length'), 'séance enregistrée')
     click('[data-a=tab][data-x=profile]'); q.wait_for_timeout(700); check(q.locator('.card').count() == 1, 'Profil → Historique contient la séance')
     click('.card'); check('Variable' in q.locator('.layer main').inner_text() and '475' in q.locator('.layer main').inner_text(), 'détail : charges par répétition')
     # Routine reprise : valeurs proposées
-    click('[data-a=toRoutine]'); fill('.title-input', 'Routine test'); click('[data-a=saveDraft]'); q.wait_for_timeout(500)
+    click('[data-a=toRoutine]'); fill('.title-input', 'Routine test'); click('[data-a=saveDraft]'); q.wait_for_timeout(500); noprompt()
     check(ev('db.plans.length') == 1 and ev('db.items.length') == 1, 'routine créée sans créer de résultat')
     click('[data-a=tab][data-x=workouts]'); click('[data-a=useRoutine]')
     check(ev('draft.blocks[0].sets.length') == 2 and ev('draft.blocks[0].sets.every(s=>s.todo)'), 'routine réutilisée : séries « à confirmer »')
     fill('[data-f=minutes]', 45); fill('[data-f=rpe]', 7); click('[data-a=okSet][data-x="0.0"]'); q.wait_for_timeout(200); click('.restfull [data-r=skip]') if q.locator('.restfull').count() else None
     click('[data-a=saveDraft]'); check('non confirmées' in q.locator('.sheet').inner_text(), 'garde : valeurs proposées non confirmées')
-    click('.sheet [data-a=answer][data-x="1"]'); q.wait_for_timeout(500)
+    click('.sheet [data-a=answer][data-x="1"]'); q.wait_for_timeout(500); noprompt()
     check(ev('db.items.length') == 2 and ev('C.ordered(db)[0].blocks.length') == 1 and ev('C.ordered(db)[0].blocks[0].sets.length') == 1, 'enregistrement sans les séries non confirmées')
     # Fermeture sans perte
     click('[data-a=log]'); click('[data-a=openPicker]'); click('.ex >> nth=0 >> .pick'); click('[data-a=pickAdd]'); q.wait_for_timeout(300)
@@ -82,13 +84,13 @@ with sync_playwright() as p:
     # Course 12 km en 66 min
     click('[data-a=sport][data-x="1"]'); click('[data-a=log]'); fill('[data-f="blocks.0.m"]', '12'); fill('[data-part=h]', 1); fill('[data-part=m]', 6); fill('[data-part=s]', 0); fill('[data-f=rpe]', 5)
     check('5:30 /km' in q.locator('#totals').inner_text(), 'course 12 km en 66 min → 5:30 /km')
-    click('[data-a=saveDraft]'); q.wait_for_timeout(500)
+    click('[data-a=saveDraft]'); q.wait_for_timeout(500); noprompt()
     # Natation 8 × 100 m
     click('[data-a=sport][data-x="2"]'); click('[data-a=log]'); fill('[data-f="blocks.0.n"]', 8); fill('[data-f="blocks.0.rest"]', 20); fill('[data-f=rpe]', 6)
     tot = q.locator('#totals').inner_text()
     check('800 m' in tot and '14:40' in tot and '17:00' in tot and '1:50 /100 m' in tot, 'natation 8 × 100 m : 800 m, 14:40 actives, 17:00 total')
     click('[data-a=toggleTimes][data-x="0"]'); fill('[data-f="blocks.0.times.0"]', '1:45'); check(ev('C.moving(draft)') == 875, 'chronos individuels pris en compte')
-    click('[data-a=saveDraft]'); q.wait_for_timeout(500)
+    click('[data-a=saveDraft]'); q.wait_for_timeout(500); noprompt()
     check(ev('db.items.length') == 4, 'quatre séances au total')
     q.reload(); q.wait_for_timeout(300); check(ev('db.items.length') == 4 and ev('db.plans.length') == 1, 'données persistantes après rechargement')
     # Récupération
@@ -105,12 +107,12 @@ with sync_playwright() as p:
     ev("A_.editSession(db.items[0].id)"); q.wait_for_timeout(300)
     q.locator('input[data-in=addPics]').set_input_files(str(png)); q.wait_for_timeout(700)
     check(ev('draft.pics.length') == 1 and q.locator('.layer').last.locator('.gallery img').count() >= 1, 'photo ajoutée dans la saisie')
-    click('[data-a=saveDraft]'); q.wait_for_timeout(400)
+    click('[data-a=saveDraft]'); q.wait_for_timeout(400); noprompt()
     if q.locator('.sheet [data-a=answer]').count(): click('.sheet [data-a=answer][data-x="0"]')
     pid = ev('db.items[0].pics && db.items[0].pics[0]')
     check(bool(pid) and ev(f"Media.get('{pid}').then(v => !!v && v.startsWith('data:image/jpeg'))"), 'photo enregistrée dans le stockage local')
     ev("A_.tab('home')"); q.wait_for_timeout(300)
-    check(q.locator('.srow .ph img').count() >= 1, 'vignette photo sur la carte de séance')
+    check(q.locator('.post .shot img').count() >= 1, 'photo plein cadre dans le fil')
     ev(f"push('session', {{id: db.items[0].id}}, true)"); q.wait_for_timeout(300)
     ev(f"A_.viewPic('{pid}')"); q.wait_for_timeout(300)
     check(q.locator('.viewer img').count() == 1, 'photo en plein écran')

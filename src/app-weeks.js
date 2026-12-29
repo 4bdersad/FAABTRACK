@@ -24,7 +24,8 @@ SCREENS.weeks = p => {
     };
     const active = rows.filter(r => r.items && r.items.length).length, W = C.weekly(db, 12, 'duration');
     return `${hero(t('Avec au moins une séance', 'With at least one workout'), active, active > 1 ? t('semaines', 'weeks') : t('semaine', 'week'))}
-      <h2 class="sec">${t('Heures par semaine', 'Hours per week')}</h2>${barChart(W.map(x => x.v), W.map(x => C.shortDate(x.w)), (h, full) => (full ? C.hm(h * 60) : C.num(h, 1) + ' h'), { label: t('Heures d’entraînement, 12 dernières semaines', 'Training hours, last 12 weeks') })}
+      <h2 class="sec">${t('Heures par semaine', 'Hours per week')}</h2>${barChart(W.map(x => x.v), W.map(x => C.shortDate(x.w)), (h, full) => (full ? C.hm(h * 60) : C.num(h, 1) + ' h'), { label: t('Heures d’entraînement, 12 dernières semaines', 'Training hours, last 12 weeks'), tap: { a: 'week', keys: W.map(x => x.w) } })}
+      <button class="btn ghost" data-a="daysOpen">${t('Voir jour par jour', 'See day by day')}</button>
       <h2 class="sec">${t('Toutes les semaines', 'All weeks')}</h2><div class="feed rows">${rows.slice(0, shown).map(line).join('')}</div>
       ${rows.length > shown ? `<button class="btn mt" data-a="weeksMore">${t('Afficher plus', 'Show more')}</button>` : ''}`;
   });
@@ -53,7 +54,7 @@ SCREENS.week = p => {
     return navBar(backBtn(), p.partner ? esc(partnerName()) : t('Semaine', 'Week'), '', true) + `<main class="page">
       <div class="headline"><div class="k">${esc(weekRange(w))}</div><div style="display:flex;gap:8px"><button class="pill icon" data-a="weekMove" data-x="-1" ${w <= C.weekStart(first) ? 'disabled' : ''} aria-label="${t('Semaine précédente', 'Previous week')}">${ic('left')}</button><button class="pill icon" data-a="weekMove" data-x="1" ${w >= C.weekStart(last) ? 'disabled' : ''} aria-label="${t('Semaine suivante', 'Next week')}">${ic('right')}</button></div></div>
       ${hero(weekLabel(w) || t('Cette semaine-là', 'That week'), T.n, T.n > 1 ? t('séances', 'workouts') : t('séance', 'workout'))}
-      ${weekBars([mins], t('Minutes d’entraînement par jour', 'Training minutes per day'), w === now ? undefined : -1)}
+      ${weekBars([mins], t('Minutes d’entraînement par jour', 'Training minutes per day'), w === now ? undefined : -1, { a: 'day', keys: days })}
       <h2 class="sec">${t('Séances', 'Workouts')}</h2>${feed ? `<div class="feed rows">${feed}</div>` : `<p class="note">${t('Aucune séance cette semaine-là.', 'No workouts that week.')}</p>`}
       ${cmp ? `<h2 class="sec">${t('Par rapport à la semaine d’avant', 'Compared with the week before')}</h2><div class="card">${cmp}</div>` : ''}
       ${rec.length ? `<h2 class="sec">${t('Récupération', 'Recovery')}</h2>${facts(rec)}` : ''}</main>`;

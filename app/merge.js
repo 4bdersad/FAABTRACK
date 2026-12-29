@@ -84,7 +84,7 @@ function merge(base, local, remote, baseLength, opt = {}) {
   out.photos = mergeMap(B.photos, L.photos, R.photos, o('photos'));
   const bc = B.cycle || {}, lc = L.cycle || {}, rc = R.cycle || {};
   out.cycle = { ...rc, ...lc, on: base ? !!pick3(!!bc.on, !!lc.on, !!rc.on, o('cycle')) : !!(lc.on || rc.on), periods: mergeList(bc.periods, lc.periods, rc.periods, o('cycle'), p => p.start).sort((a, b) => (a.start < b.start ? -1 : 1)) };
-  const NESTED = new Set(['share', 'goals', 'restBy', 'sleepAuto']);
+  const NESTED = new Set(['share', 'goals', 'restBy', 'sleepAuto', 'likes']);
   out.profile = mergeMap(B.profile, L.profile, R.profile, o('profile'), (b, l, r, k) => {
     if (k === 'posts') return mergeList(b, l, r, o('posts'), byId);
     if (NESTED.has(k) && (isObj(l) || isObj(r))) return mergeMap(b, l, r, o('profile.' + k));

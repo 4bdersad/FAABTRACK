@@ -15,7 +15,9 @@ Application statique : HTML, CSS et JavaScript sans framework, hébergée par Gi
 | `app-base.js` | État, enregistrement local, panneaux, copie de l'ancien journal |
 | `app-nav.js`, `app-screens.js`, `app-editor.js`, `app-data.js` | Navigation, écrans, saisie, données |
 | `coach-spec.js`, `app-coach.js`, `app-assistant.js` | Consignes et outils de l'assistant, conversation, accès par le serveur |
-| `app-live.js`, `app-intro.js`, `app-duo.js`, `app-weeks.js` | Séance en direct, ouverture, binôme et Accueil, semaines |
+| `app-live.js`, `app-intro.js`, `app-duo.js`, `app-weeks.js` | Séance en direct, ouverture, binôme et photos, semaines |
+| `app-feed.js` | Accueil en fil à deux, photo proposée après la séance, « bravo » (`profile.likes`), routines du binôme |
+| `app-days.js` | Historique jour par jour et détail d'une journée |
 | `app-perf.js` | Bilan, objectifs |
 | `app-cloud.js`, `app-store.js`, `app-account.js`, `app-sleep.js` | Synchronisation, copies et corbeille, confidentialité et suppression, sommeil automatique |
 | `app-start.js` | Bienvenue, messages de l'Accueil, hors ligne, mises à jour |
@@ -47,6 +49,7 @@ La version précédente (`v3/`) partage le même domaine, donc le même stockage
 | `tests/e2e.py`, `hevy.py`, `live.py`, `walk.py`, `weeks.py`, `nav.py`, `figures.py`, `intro.py` | Parcours, largeurs de 320 à 1360 px, français et anglais |
 | `tests/perf.py` | Bilan comparé à un calcul séparé, objectifs, corbeille |
 | `tests/sync.py`, `duo.py` | Deux appareils, course, comptes, partage, suppression (faux Supabase) |
+| `tests/feed.py` | Fil, photo après séance, bravo, routines du binôme et copie, journées |
 | `tests/upgrade.py` | Passage de la vraie version précédente à celle-ci : données, session, binôme, clé du sommeil, photos |
 | `tests/pwa.py` | Hors ligne, mise à jour, dossiers `v3/` et `v4/` |
 | `tests/coach.py`, `deno test tests/assistant.test.ts` | Assistant et fonction serveur (fausse API) |
