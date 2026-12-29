@@ -36,6 +36,7 @@ with sync_playwright() as p:
     q.evaluate("S.ex.tab=1;paint(topL())"); check('5,5 km/h' in q.locator('.layer').last.inner_text(),'historique')
     for _ in range(2): q.evaluate("back()"); q.wait_for_timeout(700)
     q.evaluate("A_.liveStart('0')"); q.wait_for_timeout(500); q.evaluate("A_.addWalk()"); q.wait_for_timeout(500); L=q.locator('.layer').last
+    check(q.evaluate("draft.blocks[0].sets[0].sec>0 && draft.blocks[0].sets[0].todo"),'marche ajoutée : réglages de la dernière fois, à valider'); q.evaluate("draft.blocks[0].sets.forEach(s=>{s.sec=''});paint(topL())")
     L.locator('[data-a=okSet]').first.click(); q.wait_for_timeout(200)
     check(q.evaluate("draft.blocks[0].sets[0].todo===true"),'direct : pas de validation sans durée')
     L.locator('[data-a=walkPrev]').click(); q.wait_for_timeout(300)

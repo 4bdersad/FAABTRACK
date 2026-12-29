@@ -134,7 +134,7 @@ function strengthBlock(b, j) {
     <div class="block-head"><button data-a="exInfo" data-x="${b.i}" aria-label="${t('Fiche', 'Details')} ${exName(b.i)}">${thumbFor(b.i, 44)}</button><button class="name" data-a="exInfo" data-x="${b.i}">${exName(b.i)}</button><button class="more-btn" data-a="blockMenu" data-x="${j}" aria-label="${t('Actions de l’exercice', 'Exercise actions')}">${ic('more')}</button></div>
     <p class="prevline">${prev ? t('Dernière fois', 'Last time') + ' · ' + esc(C.shortDate(prev.a.day)) + ' · ' + prev.block.sets.map(x => esc(shortSet(x))).join(' / ') : isPlan ? t('Valeurs proposées', 'Suggested values') : t('Première fois sur cet exercice', 'First time on this exercise')}</p>
     <input class="note-inp" data-f="blocks.${j}.note" data-t="text" maxlength="180" value="${esc(b.note)}" placeholder="${t('Ajouter une note…', 'Add a note…')}" aria-label="${t('Note de l’exercice', 'Exercise note')}">
-    <table class="sets"><thead><tr><th style="width:52px">${t('Série', 'Set')}</th><th>${t('Précédent', 'Previous')}</th><th style="width:22%">kg</th><th style="width:19%">Reps</th><th style="width:52px"><span class="sr">${t('Confirmée', 'Confirmed')}</span>${ic('check', 16)}</th></tr></thead><tbody>${rows}</tbody></table>
+    ${recordLine(b)}<table class="sets"><thead><tr><th style="width:52px">${t('Série', 'Set')}</th><th>${t('Précédent', 'Previous')}</th><th style="width:22%">kg</th><th style="width:19%">Reps</th><th style="width:52px"><span class="sr">${t('Confirmée', 'Confirmed')}</span>${ic('check', 16)}</th></tr></thead><tbody>${rows}</tbody></table>
     <button class="btn addset" data-a="addSet" data-x="${j}">${ic('plus', 18)}${t('Ajouter une série', 'Add set')}</button>
   </section>`;
 }
@@ -299,7 +299,7 @@ async function saveDraft() {
   arr[k < 0 ? arr.length : k] = a;
   if (!persist()) return;
   const was = isPlan, share = !was && k < 0 && a.day === C.iso(0) && !a.pics; draft = null; dirty = false;
-  closeAll(() => { if (!was) S.sport = a.s; refresh(); if (share) return sharePrompt(a.id); toast(was ? t('Routine enregistrée', 'Routine saved') : t('Séance enregistrée', 'Workout saved')); });
+  closeAll(() => { if (!was) S.sport = a.s; refresh(); if (share) return sharePrompt(a.id); toast(was ? t('Routine enregistrée', 'Routine saved') : t('Séance enregistrée', 'Workout saved') + (C.sessionRecords(db, a).length ? t(' · nouveau record !', ' · new record!') : '')); });
 }
 A_.saveDraft = () => saveDraft();
 
@@ -339,7 +339,16 @@ A_.pickRow = x => {
 };
 A_.pickCancel = () => { if (pickMode() === 'add') S.pick.sel = []; back(); };
 A_.pickAdd = () => { addToDraft(S.pick.sel.slice()); S.pick.sel = []; back(); };
-function addToDraft(ids) { ids.forEach(i => draft.blocks.push({ i, sets: [C.setFor(i)], note: '' })); dirty = true; setTimeout(() => { const L = layers.find(l => l.type === 'editor'); if (L) { paint(L); L.el.scrollTo({ top: L.el.scrollHeight, behavior: 'smooth' }); } }, 260); }
+/* Un exercice déjà fait arrive avec les séries de la dernière fois, à valider ; sinon une série vide. */
+function firstSets(i) {
+  const prev = isPlan ? null : C.previousFor(db, i, draft); if (!prev || !prev.block.sets.length) return [C.setFor(i)];
+  return C.copy(prev.block.sets).map(s => ({ ...s, ...(s.per && s.per.length ? { kg: C.heaviest(s), reps: s.per.length } : {}), per: [], rir: '', ...(s.hr != null ? { hr: '' } : {}), todo: true }));
+}
+function addToDraft(ids) {
+  const again = ids.map(i => { const sets = firstSets(i); draft.blocks.push({ i, sets, note: '' }); return sets[0].todo; }).some(Boolean); dirty = true;
+  if (again) setTimeout(() => toast(t('Repris de ta dernière séance : ajuste, puis touche ✓', 'Taken from your last workout: adjust, then tap ✓'), 3600), 400);
+  setTimeout(() => { const L = layers.find(l => l.type === 'editor'); if (L) { paint(L); L.el.scrollTo({ top: L.el.scrollHeight, behavior: 'smooth' }); } }, 260);
+}
 
 /* ---------- Panneau de filtres (IMG 2441 / 2442) ---------- */
 A_.filter = kind => {
@@ -460,7 +469,7 @@ A_.exMenu = x => {
   menu(exName(i), items);
 };
 A_.exAdd = x => { const i = +x; S.pick.sel = []; addToDraft([i]); const n = layers.length - layers.findIndex(l => l.type === 'editor') - 1; layers.slice(-n).forEach(l => { l.force = true; }); history.go(-n); };
-A_.exStart = x => { startDraft(0, false, null, true); draft.blocks.push({ i: +x, sets: [C.setFor(+x)], note: '' }); paint(topL()); };
+A_.exStart = x => { startDraft(0, false, null, true); if (!draft) return; draft.blocks.push({ i: +x, sets: firstSets(+x), note: '' }); paint(topL()); };
 
 /* ---------- Photos dans la saisie ---------- */
 A_.addPics = async (v, el) => {

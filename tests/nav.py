@@ -53,6 +53,7 @@ async def main():
   # séance en direct
   await ev("A_.tab('workouts')");await w(700);await S('b9')
   await pg.locator('#root [data-a=useRoutine]').click();await w(700);await S('c1');ok('séance en direct',await ev("!!draft._live"))
+  await ev("document.querySelector('.layer table.sets tr[id^=row-]').scrollIntoView({block:'center'})");await w(200)
   r=await ev("(r=>[r.x+r.width-20,r.y+r.height/2])(document.querySelector('.layer table.sets tr[id^=row-]').getBoundingClientRect())");n=await ev("draft.blocks[0].sets.length")
   await swipe(20,r[1],250,r[1]);await w(600);ok('glisser une série à droite ne quitte pas',await ev("layers.length")==1)
   await swipe(30,r[1],30-0,r[1]) 

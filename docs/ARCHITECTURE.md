@@ -20,6 +20,7 @@ Application statique : HTML, CSS et JavaScript sans framework, hébergée par Gi
 | `app-days.js` | Historique jour par jour et détail d'une journée |
 | `app-perf.js` | Bilan, objectifs |
 | `app-cloud.js`, `app-store.js`, `app-account.js`, `app-sleep.js` | Synchronisation, copies et corbeille, confidentialité et suppression, sommeil automatique |
+| `app-train.js` | Séance en cours gardée et reprise, grand pavé, records de charge, programme de la semaine |
 | `app-start.js` | Bienvenue, messages de l'Accueil, hors ligne, mises à jour |
 | `sw.js` | Service worker, complété par `tools/build.py` |
 
@@ -32,6 +33,8 @@ Les écrans sont des fonctions dans `TABS` (onglets) et `SCREENS` (pages), les b
 | `faabtrack-4` (localStorage) | Journal |
 | `faabtrack-4-cloud` | Session et état de synchronisation |
 | `faabtrack-4-ai`, `faabtrack-4-chat` | Réglages de l'assistant, conversation |
+| `faabtrack-4-encours` | Saisie en cours, effacée quand elle est enregistrée ou abandonnée |
+| `faabtrack-4-pave` | `0` : pavé de chiffres désactivé |
 | `faabtrack-4-store` (IndexedDB) | Copies, corbeille, dernière version synchronisée |
 | `faabtrack-4-media` (IndexedDB) | Photos |
 
@@ -39,7 +42,7 @@ La version précédente (`v3/`) partage le même domaine, donc le même stockage
 
 ## Format du journal
 
-`{ v, extra, items, plans, days, cycle, profile }`. Une séance : `s` (0 musculation, 1 course, 2 natation), `day`, `minutes`, `rpe`, `blocks`. Ajouts récents, tous facultatifs : `prep: true` sur une séance de musculation (préparation physique), `mt` (date de modification), `profile.goals`. Les anciennes sauvegardes JSON restent lisibles.
+`{ v, extra, items, plans, days, cycle, profile }`. Une séance : `s` (0 musculation, 1 course, 2 natation), `day`, `minutes`, `rpe`, `blocks`. Ajouts récents, tous facultatifs : `prep: true` sur une séance de musculation (préparation physique), `mt` (date de modification), `profile.goals`, `from` (routine d’origine d’une séance), `profile.week` (programme, voir `weekProgram` dans `core.js`). Les anciennes sauvegardes JSON restent lisibles.
 
 ## Tests
 
@@ -48,6 +51,7 @@ La version précédente (`v3/`) partage le même domaine, donc le même stockage
 | `node --test tests/*.test.js` | Calculs, import Hevy, fusion, indicateurs |
 | `tests/e2e.py`, `hevy.py`, `live.py`, `walk.py`, `weeks.py`, `nav.py`, `figures.py`, `intro.py` | Parcours, largeurs de 320 à 1360 px, français et anglais |
 | `tests/perf.py` | Bilan comparé à un calcul séparé, objectifs, corbeille |
+| `tests/train.py` | Séance gardée après fermeture, pavé, records, programme |
 | `tests/sync.py`, `duo.py` | Deux appareils, course, comptes, partage, suppression (faux Supabase) |
 | `tests/feed.py` | Fil, photo après séance, bravo, routines du binôme et copie, journées |
 | `tests/upgrade.py` | Passage de la vraie version précédente à celle-ci : données, session, binôme, clé du sommeil, photos |

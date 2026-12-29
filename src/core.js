@@ -151,6 +151,36 @@ function recentExercises(db) {
   return out;
 }
 
+/* Records de charge. Une série compte si elle est faite, hors échauffement, avec au moins une répétition et un poids.
+   La toute première séance d’un exercice sert de point de départ : elle n’est pas annoncée comme un record. */
+const topKg = sets => Math.max(0, ...sets.filter(x => !x.todo && x.kind !== 1 && setReps(x) > 0).map(heaviest));
+const setsOf = (a, i) => (a.s ? [] : a.blocks.filter(b => b.i === i).flatMap(b => b.sets));
+function sessionRecords(db, a) {
+  if (a.s) return [];
+  const list = ordered(db), at = list.findIndex(x => x.id === a.id), older = at < 0 ? list.filter(x => x.day <= a.day) : list.slice(at + 1);
+  return [...new Set(a.blocks.map(b => b.i))].filter(i => i !== WALK).map(i => ({ i, kg: topKg(setsOf(a, i)), was: Math.max(0, ...older.map(x => topKg(setsOf(x, i)))) })).filter(r => r.was > 0 && r.kg > r.was);
+}
+/* La série x de la séance en cours bat-elle tout ce qui a été fait avant, séries précédentes de la séance comprises ? */
+function setRecord(db, a, i, x) {
+  if (a.s || i === WALK) return null;
+  const kg = topKg([x]), before = Math.max(0, ...db.items.filter(y => y.id !== a.id && y.day <= a.day).map(y => topKg(setsOf(y, i))));
+  return before > 0 && kg > Math.max(before, topKg(setsOf(a, i).filter(y => y !== x))) ? { i, kg, was: before } : null;
+}
+
+/* Programme de la semaine : profile.week = { 0…6 : [{ id, p: routine } | { id, s: sport, k: type }], since, skip }, lundi = 0. Il se répète chaque semaine.
+   Rien n’est coché à la main : une séance prévue est faite quand le journal contient la séance correspondante, même un autre jour de la semaine. */
+function weekProgram(db, ws, today) {
+  const W = (db.profile && db.profile.week) || {}, items = db.items.filter(a => a.day >= ws && a.day <= addDays(ws, 6)).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0)), used = new Set(), out = [];
+  const plan = id => db.plans.find(p => p.id === id), skip = Array.isArray(W.skip) ? W.skip : [];
+  for (let d = 0; d < 7; d++) for (const e of Array.isArray(W[d]) ? W[d] : []) { const p = e && e.p ? plan(e.p) : null; if (e && (p || !e.p && [0, 1, 2].includes(e.s))) out.push({ e, d, day: addDays(ws, d), plan: p, s: p ? p.s : e.s, item: null }); }
+  const routine = (x, a) => x.plan && a.s === x.s && (a.from ? a.from === x.e.p : !!x.plan.name && norm(a.name || '') === norm(x.plan.name)), kind = (x, a) => !x.plan && a.s === x.s && (x.e.k == null || !x.s || a.kind === x.e.k);
+  const pass = f => out.forEach(x => { if (x.item) return; const a = items.find(y => !used.has(y.id) && f(x, y)); if (a) { x.item = a; used.add(a.id); } });
+  pass((x, a) => a.day === x.day && routine(x, a)); pass((x, a) => a.day === x.day && kind(x, a)); pass(routine); pass(kind);
+  pass((x, a) => a.day === x.day && a.s === x.s && !(a.from && plan(a.from)));   /* même sport, même jour : faite librement */
+  out.forEach(x => { x.state = x.item ? 'done' : skip.includes(ws + '/' + x.e.id) || x.day < today && x.day < (W.since || '') ? 'skip' : x.day < today ? 'late' : x.day === today ? 'today' : 'next'; });
+  return out;
+}
+
 /* Agrégats hebdomadaires pour le profil. */
 function weekly(db, weeks, metric) {
   const end = weekStart(iso(0)), starts = [];
@@ -382,7 +412,7 @@ const Core = { L, t, GROUPS, EQUIP, UPPER, LOWER, group, equipment, norm, alias,
   local, dayDate, iso, parseDay, addDays, weekStart, fmtDate, shortDate, round, num, parseNum, pace, clock, parseClock, dur, hm, sum,
   setKg, setReps, sumKg, blockMoving, volume, moving, rested, duration, paceSec, load, totalSets, totalReps, isVariable, heaviest, epley, WALK, newWalk, setFor, isWalkSet, walkKm, walkUp, walkKcal, walkSum, bodyWeight,
   KEY, V2KEY, LANGKEY, PREVKEY, V3KEY, V3LANGKEY, empty, copy, uid, newSet, rowFor, newDraft, valid, normalize, ordered, kcal, exerciseHistory, previousFor, recentExercises,
-  weekly, weekHistory, muscleSets, cycleInfo, dailyRows, sleepLoadContrast, readiness, datasetCSV, advice, hevyRows, parseCSV, hevyTime, hevyCSV, HEVY_MAP, SHARE_DEFAULT, sharedView, cleanPosts, cleanLikes, allPics, partnerDb };
+  topKg, sessionRecords, setRecord, weekProgram, weekly, weekHistory, muscleSets, cycleInfo, dailyRows, sleepLoadContrast, readiness, datasetCSV, advice, hevyRows, parseCSV, hevyTime, hevyCSV, HEVY_MAP, SHARE_DEFAULT, sharedView, cleanPosts, cleanLikes, allPics, partnerDb };
 root.Core = Core;
 if (typeof module !== 'undefined') module.exports = Core;
 })(typeof window !== 'undefined' ? window : globalThis);

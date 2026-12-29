@@ -6,7 +6,7 @@ const REST_CHOICES = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
 const restFor = i => { const by = db.profile.restBy || {}; return by[i] != null ? by[i] : i === C.WALK ? 0 : db.profile.rest != null ? db.profile.rest : 90; };
 
 /* ---------- Démarrer ---------- */
-A_.liveStart = x => { startDraft(x === undefined || x === '' ? S.sport : +x, false, null, true); if (draft) draft._live = { start: Date.now() }; paint(topL()); };
+A_.liveStart = x => { startDraft(x === undefined || x === '' ? S.sport : +x, false, null, true); if (!draft) return; draft._live = { start: Date.now() }; paint(topL()); };
 const useRoutineBase = A_.useRoutine;
 A_.useRoutine = x => { useRoutineBase(x); if (draft && !isPlan) { draft._live = { start: Date.now() }; paint(topL()); } };
 A_.liveStop = async () => {

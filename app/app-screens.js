@@ -10,10 +10,11 @@ TABS.home = () => '';
 /* ---------- Séances ---------- */
 TABS.workouts = () => {
   const s = S.sport, plans = db.plans.filter(a => a.s === s), items = C.ordered(db).filter(a => a.s === s);
-  return `<main class="page"><div class="bar"><h1><span>${t('Séances', 'Workouts')}</span></h1></div>
+  return `<main class="page"><div class="bar"><h1><span>${t('Séances', 'Workouts')}</span></h1></div>${resumeCard()}
     <div class="seg-wrap">${seg(C.SPORTS().map((l, k) => [k, l]), s, 'sport')}</div>
     ${(m => hero(t('Ce mois-ci', 'This month'), m.length, s === 0 ? (m.length === 1 ? t('séance de musculation', 'strength workout') : t('séances de musculation', 'strength workouts')) : (m.length === 1 ? t('séance', 'workout') : t('séances', 'workouts')) + ' · ' + (s === 1 ? C.num(C.sum(m, C.volume), 1) + ' km' : C.num(C.sum(m, C.volume), 0) + ' m')))(items.filter(a => a.day.slice(0, 7) === C.iso(0).slice(0, 7)))}
     <button class="btn start mt" data-a="log" data-x="${s}">${ic('plus')}<span>${t('Saisir une séance', 'Log a workout')}</span></button>
+    ${programRow()}
     <h2 class="sec">${t('Routines', 'Routines')}</h2>
     <div class="duo"><button class="tile" data-a="newRoutine" data-x="${s}">${ic('clipboard', 26)}<span>${t('Créer', 'New routine')}</span></button><button class="tile" data-a="open" data-x="routines">${ic('list', 26)}<span>${t('Mes routines', 'My routines')}</span></button></div>${theirRoutinesLink()}
     ${s === 0 ? `<button class="short mt" data-a="catalog" style="width:100%">${ic('search')}<span style="flex:1">${t('Catalogue d’exercices', 'Exercise library')}</span><span class="muted">${cat.length}</span>${ic('right', 18, 'faint')}</button>` : ''}
@@ -101,6 +102,7 @@ SCREENS.session = p => {
     <h1 class="big" style="margin-top:0">${sessionName(a)}</h1>
     ${a.s === 0 && !C.volume(a) ? hero(t('Durée', 'Duration'), C.num(C.duration(a), 0), 'minutes') : (([n, u]) => hero(a.s ? 'Distance' : t('Volume soulevé', 'Volume lifted'), n, u))(a.s === 0 ? bigVol(C.volume(a)) : a.s === 1 ? [C.num(C.volume(a), 1), t('kilomètres', 'kilometres')] : [C.num(C.volume(a), 0), t('mètres', 'metres')])}
     ${facts(stats)}
+    ${recordList(a)}
     ${a.pics && a.pics.length ? `<h2 class="sec">${t('Photos', 'Photos')}</h2><div class="gallery">${a.pics.map(id => `<button class="ph" data-a="viewPic" data-x="${esc(id)}" aria-label="${t('Agrandir la photo', 'Open photo')}"><img alt="" data-media="${esc(id)}"></button>`).join('')}</div>` : ''}
     ${breakdown(a)}
     ${a.note ? `<h2 class="sec">${t('Note', 'Note')}</h2><p class="note">${esc(a.note)}</p>` : ''}
@@ -125,7 +127,7 @@ A_.sessionMenu = x => menu(t('Séance', 'Workout'), [
   [t('Enregistrer comme routine', 'Save as routine'), 'clipboard', () => A_.toRoutine(x)],
   [t('Supprimer', 'Delete'), 'trash', () => A_.deleteSession(x), 'danger']]);
 A_.editSession = x => { const a = findItem(x); if (a) startDraft(a.s, false, a); };
-A_.toRoutine = x => { const a = C.copy(findItem(x)); a.id = C.uid(); a.day = C.iso(0); a.rpe = ''; a.hr = ''; a.gain = ''; a.blocks.forEach(b => (b.sets || []).forEach(s => { if (s.hr != null) s.hr = ''; })); startDraft(a.s, true, a, true); };
+A_.toRoutine = x => { const a = C.copy(findItem(x)); a.id = C.uid(); a.day = C.iso(0); delete a.from; a.rpe = ''; a.hr = ''; a.gain = ''; a.blocks.forEach(b => (b.sets || []).forEach(s => { if (s.hr != null) s.hr = ''; })); startDraft(a.s, true, a, true); };
 A_.deleteSession = async x => {
   if (await ask(t('Supprimer cette séance ?', 'Delete this workout?'), t('Elle reste 30 jours dans la corbeille de cet appareil (Mes données).', 'It stays in this device’s trash for 30 days (My data).'), [[t('Annuler', 'Cancel'), ''], [t('Supprimer', 'Delete'), 'danger']]) !== 1) return;
   if (!trashItem(x)) return; persist();
@@ -162,7 +164,7 @@ A_.useRoutine = x => {
   let filled = 0;
   if (!a.s && a.fill !== false) a.blocks.forEach(b => { const prev = C.previousFor(db, b.i, { id: '', day: a.day }); if (prev && prev.block.sets.length) { b.sets = C.copy(prev.block.sets).map(s => ({ ...s, per: [] })); filled++; } });
   if (!a.s) a.blocks.forEach(b => b.sets.forEach(s => { s.rir = ''; if (s.hr != null) s.hr = ''; s.todo = true; })); else a.blocks.forEach(b => { b.todo = true; });
-  delete a.fill;
+  delete a.fill; a.from = x;   /* relie la séance à sa routine, pour le programme de la semaine */
   if (filled) setTimeout(() => toast(t('Préremplie avec tes derniers poids', 'Prefilled with your latest weights')), 350);
   startDraft(a.s, false, a, true);
 };

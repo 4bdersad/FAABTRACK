@@ -59,7 +59,7 @@ function sharePrompt(id) {
   openSheet({ calm: true, render: () => {
     const a = findItem(id); if (!a) return { title: '', body: '' };
     const P = sharePrefs(), seen = !partnerData() ? t('Visible sur ton Accueil', 'Visible on your Home') : !P.workouts ? t('Partage des séances coupé : visible par toi seulement.', 'Workout sharing is off: only you see it.') : a.pics && !P.photos ? t(`${esc(partnerName())} voit la séance, pas la photo : partage des photos coupé.`, `${esc(partnerName())} sees the workout, not the photo: photo sharing is off.`) : t('Visible par ', 'Visible to ') + esc(partnerName());
-    return { title: t('Séance enregistrée', 'Workout saved'), body: `<div class="compose">${postCard({ who: 0, id, day: a.day, a, pics: a.pics || [] }, true)}<p class="note">${seen}</p></div>`,
+    return { title: t('Séance enregistrée', 'Workout saved'), body: `<div class="compose">${postCard({ who: 0, id, day: a.day, a, pics: a.pics || [] }, true)}${recordList(a)}<p class="note">${seen}</p></div>`,
       footClass: a.pics ? 'stack' : '', foot: a.pics ? `<button class="btn primary" data-a="sheetX">${t('Terminé', 'Done')}</button>` : `<button class="btn" data-a="sheetX">${t('Sans photo', 'No photo')}</button><button class="btn primary" data-a="sesPic" data-x="${esc(id)}">${ic('image', 20)}${t('Ajouter une photo', 'Add a photo')}</button>` };
   } });
 }
@@ -72,16 +72,17 @@ TABS.home = () => {
   const who = (x, name, k, cls, a) => `<button class="${cls}" data-a="${a}">${face(x, name)}<span><b>${esc(name)}</b><small>${k ? plural(k, 'séance', 'séances', 'workout', 'workouts') + '<br>' + mins(x) : t('Rien cette semaine', 'Nothing this week')}</small></span></button>`;
   const pair = z ? `<div class="pair row2">${who(db, myName(), mine, 'mine', 'myProfile')}${who(z, partnerName(), theirs, 'hers duo-card', 'duo')}</div>`
     : `<div class="card pad mt2"><b class="big">${t('Ajoute ton binôme', 'Add your partner')}</b><p>${t('Reliez vos deux comptes : ses séances et ses photos arriveront dans ce fil, et les tiennes dans le sien.', 'Link your two accounts: their workouts and photos will show in this feed, and yours in theirs.')}</p><button class="btn" data-a="cloud">${t('Compte et partage', 'Account & sharing')}</button></div>`;
-  const posts = feedPosts(), plan = db.plans[0], rec = [
+  const posts = feedPosts(), todo = programNext(), plan = todo ? null : db.plans[0], rec = [
     ['nutrition', 'food', t('Nutrition', 'Nutrition'), y[6] ? C.num(C.kcal(y[6]), 0) + ' kcal' : t('À noter', 'Not logged')],
     ['sleep', 'moon', t('Sommeil', 'Sleep'), y[7] != null ? C.hm(y[7]) : t('À noter', 'Not logged')],
     ['readiness', 'pulse', t('État de forme', 'Readiness'), y[9] != null ? y[9] + '/5' : t('À noter', 'Not logged')],
     ['cycle', 'drop', t('Cycle', 'Cycle'), cycleLine()]];
   return `<main class="page"><div class="bar"><h1><span>${t('Accueil', 'Home')}</span></h1></div><p class="lead">${esc((x => x.charAt(0).toUpperCase() + x.slice(1))(C.fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })))}</p>
-    ${homeNotice()}
+    ${homeNotice()}${resumeCard()}
     ${reducedMotion() ? `<div class="banner mt"><b>${t('Animations coupées', 'Animations are off')}</b><br>${t('Ton téléphone est réglé sur « Réduire les animations ». Tu peux les activer seulement pour FAABTRACK.', 'Your phone is set to Reduce Motion. You can turn animations on for FAABTRACK only.')}<button class="btn primary mt" data-a="motionOn">${t('Activer les animations', 'Turn on animations')}</button></div>` : ''}
     ${z ? pair : ''}
-    <div class="startrow mt"><button class="btn primary" data-a="${plan ? 'useRoutine' : 'liveStart'}" data-x="${plan ? esc(plan.id) : 0}">${ic('pulse', 20)}<span>${t('Démarrer la séance', 'Start workout')}${plan ? `<small>${sessionName(plan)}</small>` : ''}</span></button>${postBtn('round')}</div>
+    <div class="startrow mt"><button class="btn primary" data-a="${todo ? 'programGo' : plan ? 'useRoutine' : 'liveStart'}" data-x="${todo ? esc(todo.e.id) : plan ? esc(plan.id) : 0}">${ic('pulse', 20)}<span>${t('Démarrer la séance', 'Start workout')}${todo ? `<small>${programName(todo)}</small>` : plan ? `<small>${sessionName(plan)}</small>` : ''}</span></button>${postBtn('round')}</div>
+    ${programCard()}
     <h2 class="sec">${t('Le fil', 'Feed')}${moments().length ? `<button class="link blue" data-a="open" data-x="moments">${t('Photos', 'Photos')}</button>` : ''}</h2>
     ${posts.length ? `<div class="posts">${posts.slice(0, FEED_HOME).map(x => postCard(x)).join('')}</div>` : `<p class="note">${t('Chaque séance terminée apparaît ici, avec sa photo.', 'Every finished workout appears here, with its photo.')}</p>`}
     ${posts.length > FEED_HOME ? `<button class="btn mt" data-a="open" data-x="feed">${t('Voir tout le fil', 'See the whole feed')}</button>` : ''}
