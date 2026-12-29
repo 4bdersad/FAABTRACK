@@ -199,12 +199,5 @@ A_.mvBlock = x => { const [j, d] = x.split('.').map(Number), arr = draft.blocks;
 const workoutsBase = TABS.workouts;
 TABS.workouts = () => workoutsBase().replace(/<button class="btn start mt" data-a="log" data-x="(\d)">[\s\S]*?<\/button>/, (m, s) => `<div class="startpair mt"><button class="btn start primary" data-a="liveStart" data-x="${s}">${ic('pulse')}<span>${t('Commencer une séance', 'Start a workout')}</span></button><button class="btn start" data-a="log" data-x="${s}">${ic('plus')}<span>${t('Saisir après coup', 'Log afterwards')}</span></button></div>`);
 
-/* ---------- Mes photos d’exercice : réduites avant stockage ---------- */
-pickImage = function (done) {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-  inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { done(await compressImage(f, 480, .72)); } catch (e) { toast(t('Photo illisible.', 'Unreadable photo.')); } };
-  inp.click();
-};
-
 /* Le premier affichage a lieu avant le chargement de ce fichier : on redessine une fois tout prêt. */
 document.addEventListener('DOMContentLoaded', () => renderRoot());

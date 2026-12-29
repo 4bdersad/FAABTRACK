@@ -77,6 +77,19 @@ with sync_playwright() as p:
     fc.value.set_files({'name': 'x.jpg', 'mimeType': 'image/jpeg', 'buffer': b'pas une image'}); A.wait_for_timeout(600); check(A.locator('.sheet').count() == 0 and 'ne s’ouvre pas' in A.locator('.toast').inner_text(), 'fichier illisible : message clair')
     A.evaluate("A_.moment(db.profile.posts[0].pic)"); A.wait_for_timeout(500); layer(A).locator('[data-a=postDel]').click(); A.wait_for_timeout(300); A.locator('.sheet [data-a=answer][data-x="1"]').click(); A.wait_for_timeout(700)
 
+    # Photo de profil : grande photo de téléphone, synchronisation et mise à jour pendant le choix, visible chez l'autre
+    big = {'name': 'x.jpg', 'mimeType': 'image/jpeg', 'buffer': base64.b64decode(B.evaluate("(()=>{const c=document.createElement('canvas');c.width=4000;c.height=3000;const g=c.getContext('2d');g.fillStyle='#a54';g.fillRect(0,0,4000,3000);return c.toDataURL('image/jpeg')})()").split(',')[1])}
+    def portrait(q, f):
+        q.evaluate("A_.tab('profile')"); q.wait_for_timeout(500); q.locator('#root [data-a=avatar]').click(); q.wait_for_timeout(300)
+        with q.expect_file_chooser() as fc: q.locator('.sheet [data-a=menuPick]').first.click()
+        q.wait_for_timeout(300); check(fc.value.element.evaluate('e => e.isConnected') and q.evaluate('!quiet()'), 'portrait : champ dans la page, pas de rechargement pendant le choix')
+        q.evaluate('refresh()'); fc.value.set_files(f); q.wait_for_timeout(1200)
+    home(B); portrait(B, big); check((B.locator('#root [data-a=avatar] img').get_attribute('src') or '').startswith('data:image/jpeg') and 'enregistrée' in B.locator('.toast').inner_text() and B.evaluate('db.profile.avatar.length') < 200000, 'portrait affiché, confirmé et réduit')
+    B.wait_for_timeout(2300); A.evaluate('cloudSync()'); A.wait_for_timeout(1000); home(A); check(A.locator('#root .pair .hers .avatar img').count() == 1, 'portrait de Sam visible chez Alex')
+    B.reload(); B.wait_for_timeout(900); check(B.evaluate("!!db.profile.avatar"), 'portrait gardé après réouverture')
+    portrait(B, {'name': 'x.jpg', 'mimeType': 'image/jpeg', 'buffer': b'pas une image'}); check('ne s’ouvre pas' in B.locator('.toast').inner_text() and B.evaluate("!!db.profile.avatar"), 'portrait illisible : message, ancien gardé')
+    B.evaluate("window.put0=Storage.prototype.setItem;window.was=db.profile.avatar;Storage.prototype.setItem=()=>{throw Error('plein')};setAvatar('data:image/jpeg;base64,AAAA')"); check(B.evaluate("db.profile.avatar===was") and 'plein' in B.locator('.toast').inner_text(), 'stockage plein : message, ancien portrait gardé'); B.evaluate("Storage.prototype.setItem=put0;persist()"); home(B); home(A)
+
     # Routines
     B.evaluate("A_.tab('workouts')"); B.wait_for_timeout(700); check('Routines de Alex' in B.locator('#root').inner_text(), 'onglet Séances : accès aux routines d’Alex')
     B.locator('#root [data-a=duoRoutines]').click(); B.wait_for_timeout(600); x = layer(B).inner_text(); check('Pecs et dos' in x and 'Fractionné' in x and 'Tirage maison' in x, 'routines d’Alex, exercice ajouté compris'); check(fits(B) == [], 'routines : rien ne dépasse'); shot(B, 'routines')

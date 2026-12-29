@@ -58,15 +58,25 @@ A_.editName = () => {
   openSheet({ render: () => ({ title: t('Ton nom', 'Your name'), body: `<div class="form" style="padding-top:16px">${field(t('Nom affiché', 'Display name'), `<input id="nameIn" maxlength="40" value="${esc(db.profile.name)}" autofocus autocomplete="off">`)}</div>`, foot: `<button class="btn" data-a="sheetX">${t('Annuler', 'Cancel')}</button><button class="btn primary" data-a="saveName">${t('Enregistrer', 'Save')}</button>` }) });
 };
 A_.saveName = () => { db.profile.name = $('#nameIn').value.trim(); persist(); closeSheet(false); refresh(); };
+/* Portrait : si le téléphone refuse d’enregistrer, on remet l’ancien au lieu d’afficher une photo qui disparaîtra. */
+function setAvatar(d) {
+  const was = db.profile.avatar; if (d) db.profile.avatar = d; else delete db.profile.avatar;
+  if (!persist()) { if (was) db.profile.avatar = was; else delete db.profile.avatar; return refresh(); }
+  refresh(); if (!d) return toast(t('Photo de profil retirée', 'Profile photo removed'));
+  toast(!DUO.view || sharePrefs().photos ? t('Photo de profil enregistrée', 'Profile photo saved') : t('Photo enregistrée. Partage des photos coupé : ton binôme ne la voit pas.', 'Photo saved. Photo sharing is off: your partner cannot see it.'), 4000);
+}
 A_.avatar = () => {
-  const items = [[t('Choisir une photo', 'Choose a photo'), 'image', () => pickImage(d => { db.profile.avatar = d; persist(); refresh(); })]];
-  if (db.profile.avatar) items.push([t('Retirer la photo', 'Remove photo'), 'trash', () => { delete db.profile.avatar; persist(); refresh(); }, 'danger']);
+  const items = [[t('Choisir une photo', 'Choose a photo'), 'image', () => pickImage(setAvatar)]];
+  if (db.profile.avatar) items.push([t('Retirer la photo', 'Remove photo'), 'trash', () => setAvatar(''), 'danger']);
   menu(t('Photo de profil (facultative)', 'Profile photo (optional)'), items);
 };
+/* Portrait et photos d’exercice : même champ que les publications (pickPhoto), puis réduction avant stockage.
+   Pas de rechargement automatique tant que la photo n’est pas enregistrée. */
 function pickImage(done) {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp';
-  inp.onchange = () => { const f = inp.files[0]; if (!f) return; if (f.size > 400000 || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) return toast('JPEG / PNG / WebP · 400 ko max'); const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(f); };
-  inp.click();
+  pickPhoto(async f => {
+    PICK.at = Date.now();
+    try { let d; try { d = await compressImage(f, 480, .72); } catch (e) { return badPhoto(); } done(d); } finally { PICK.at = 0; }
+  });
 }
 
 /* ---------- Ouverture d’écrans ---------- */
