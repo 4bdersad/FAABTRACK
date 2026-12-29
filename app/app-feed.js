@@ -13,55 +13,54 @@ function feedPosts() {
 }
 const dayAgo = d => { const now = C.iso(0); return d === now ? t('Aujourd’hui', 'Today') : d === C.addDays(now, -1) ? t('Hier', 'Yesterday') : C.fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) !== now.slice(0, 4) ? { year: 'numeric' } : {}) }).replace(/^./, x => x.toUpperCase()); };
 const postStats = a => [[t('Durée', 'Duration'), C.duration(a) ? fmtDur(C.duration(a)) : '—'], ...(a.s ? [['Distance', fmtVol(a)], [t('Allure', 'Pace'), paceLabel(a)]] : [...(C.volume(a) ? [['Volume', bigVol(C.volume(a)).join(' ').replace(/tonnes$/, 't')]] : []), [t('Séries', 'Sets'), C.totalSets(a)]])];
-/* Affiche d’une séance sans photo : les muscles travaillés, ou la distance en grand. */
+/* Séance sans photo : carte basse, avec les muscles travaillés (cadrés haut ou bas du corps) ou l’icône du sport. */
 function poster(a) {
-  if (a.s) return `<span class="poster"><b class="p-n">${a.s === 1 ? C.num(C.volume(a), 1) : C.num(C.volume(a), 0)}<small>${a.s === 1 ? 'km' : 'm'}</small></b>${ic(sportIcon(a.s), 150)}</span>`;
+  if (a.s) return `<span class="poster">${ic(sportIcon(a.s), 132)}</span>`;
   const main = new Set(), more = new Set();
   a.blocks.forEach(b => { const e = cat[b.i]; if (e) { e[1].forEach(m => main.add(m)); e[2].forEach(m => more.add(m)); } });
-  const list = [...main], back = list.filter(m => A.BACK_SET.has(m)).length > list.length / 2, fig = v => `<svg viewBox="0 0 200 400">${A.figure(v, list, [...more].filter(m => !main.has(m)))}</svg>`;
-  return `<span class="poster figs">${fig(back ? 'back' : 'front')}${fig(back ? 'front' : 'back')}</span>`;
+  const list = [...main].filter(m => m !== 'other'), half = f => list.filter(f).length > list.length / 2, low = half(m => A.LOWER_SET.has(m));
+  return `<span class="poster fig"><svg viewBox="${low ? '10 176 180 180' : '10 34 180 180'}">${A.figure(half(m => A.BACK_SET.has(m)) ? 'back' : 'front', list, [...more].filter(m => !main.has(m)))}</svg></span>`;
 }
-/* Image d’une publication : la photo plein cadre, le titre et les chiffres posés dessus. */
-function postMedia(p) {
-  const a = p.a, open = p.who ? 'duoSession' : 'session', pics = p.pics;
-  const over = a ? `<span class="over"><b>${sessionName(a)}</b><span class="nums">${postStats(a).filter(x => pics.length || x[0] !== 'Distance').map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('')}</span></span>` : p.text ? `<span class="over"><b class="txt">${esc(p.text)}</b></span>` : '';
-  const go = id => (a ? `data-a="${open}" data-x="${esc(a.id)}"` : `data-a="moment" data-x="${esc(id)}"`), name = a ? t('Ouvrir la séance ', 'Open workout ') + sessionName(a) : t('Agrandir la photo', 'Open photo');
-  if (!pics.length) return `<div class="shot bare"><button ${go()} aria-label="${name}">${poster(a)}</button>${over}</div>`;
-  return `<div class="shot"><div class="reel${pics.length > 1 ? ' many' : ''}">${pics.map(id => `<button ${go(id)} aria-label="${name}"><span class="ph"><img alt="" data-media="${esc(id)}"></span></button>`).join('')}</div>${pics.length > 1 ? `<span class="count">${ic('image', 14)}${pics.length}</span>` : ''}${over}</div>`;
-}
-const picInput = (id, cls, label) => `<label class="${cls}">${ic('image', 20)}<span>${label}</span><input class="sr" type="file" accept="image/*" data-in="sesPic" data-k="${esc(id)}"></label>`;
-function postCard(p) {
-  const z = partnerData(), inner = () => {
-    const x = db, name = p.who ? partnerName() : myName(), a = p.a;
-    return { head: `<header>${face(x, name)}<span><b>${esc(name)}</b><small>${esc(dayAgo(p.day))}${a ? ' · ' + sportName(a) : ''}</small></span></header>`, media: postMedia(p), note: a && a.note ? `<p class="said">${esc(a.note)}</p>` : '' };
+/* Une publication = une seule carte : qui et quand en haut, titre et chiffres en bas, « bravo » dans le coin.
+   p.src : image pas encore enregistrée (aperçu avant de poster). still : aperçu, rien n’est touchable. */
+function postCard(p, still) {
+  const z = partnerData(), a = p.a, pics = p.src ? [p.src] : p.pics, photo = !!pics.length, mine = C.cleanLikes(db.profile.likes), on = mine.includes(p.id);
+  still = still || !!p.src;
+  const inner = () => {
+    const name = p.who ? partnerName() : myName(), label = a ? t('Ouvrir la séance ', 'Open workout ') + sessionName(a) : t('Agrandir la photo', 'Open photo');
+    const go = id => (still ? 'tabindex="-1" disabled' : a ? `data-a="${p.who ? 'duoSession' : 'session'}" data-x="${esc(a.id)}"` : `data-a="moment" data-x="${esc(id)}"`);
+    const img = id => `<button ${go(id)} aria-label="${label}"><span class="ph"><img alt="" ${p.src ? `src="${p.src}"` : `data-media="${esc(id)}"`}></span></button>`;
+    return `${photo ? `<div class="reel${pics.length > 1 ? ' many' : ''}">${pics.map(img).join('')}</div>` : `<button class="whole" ${go()} aria-label="${label}">${poster(a)}</button>`}
+      <div class="byline">${face(db, name)}<span><b>${esc(name)}</b><small>${esc(dayAgo(p.day))}${a ? ' · ' + (a.prep ? sportName(a) : C.SPORT_SHORT()[a.s]) : ''}${pics.length > 1 ? ' · ' + pics.length + ' photos' : ''}</small></span></div>
+      <div class="over">${a ? `<b>${sessionName(a)}</b><span class="nums">${postStats(a).map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('')}</span>` : `<b class="txt">${esc(p.text || '')}</b>`}</div>`;
   };
-  const r = p.who ? asPartner(inner) : inner(), mine = C.cleanLikes(db.profile.likes), theirs = z ? z.profile.likes : [];
-  const foot = p.who ? `<button class="like${mine.includes(p.id) ? ' on' : ''}" data-a="like" data-x="${esc(p.id)}" aria-pressed="${mine.includes(p.id)}">${ic('heart', 24)}<span>${mine.includes(p.id) ? t('Bravo envoyé', 'Cheered') : t('Bravo', 'Cheer')}</span></button>`
-    : `${theirs.includes(p.id) ? `<span class="like on">${ic('heart', 24)}<span>${t('Bravo de ', 'Cheered by ')}${esc(partnerName())}</span></span>` : ''}${p.a && !p.pics.length ? picInput(p.id, 'like add', t('Ajouter une photo', 'Add a photo')) : ''}`;
-  return `<article class="post">${r.head}${r.media}${r.note}${foot ? `<footer>${foot}</footer>` : ''}</article>`;
+  const act = still ? '' : p.who ? `<button class="like${on ? ' on' : ''}" data-a="like" data-x="${esc(p.id)}" aria-pressed="${on}" aria-label="${on ? t('Bravo envoyé', 'Cheered') : t('Bravo', 'Cheer')}">${ic('heart', 24)}</button>`
+    : z && z.profile.likes.includes(p.id) ? `<span class="like on" role="img" aria-label="${t('Bravo de ', 'Cheered by ')}${esc(partnerName())}">${ic('heart', 24)}</span>`
+    : a && !photo ? `<button class="like" data-a="sesPic" data-x="${esc(p.id)}" aria-label="${t('Ajouter une photo', 'Add a photo')}">${ic('image', 22)}</button>` : '';
+  return `<article class="post"><div class="shot${photo ? '' : ' bare'}">${p.who ? asPartner(inner) : inner()}${act}</div>${a && a.note && !still ? `<p class="said">${esc(a.note)}</p>` : ''}</article>`;
 }
 A_.like = x => {
   const l = { ...(db.profile.likes || {}) }; if (l[x]) delete l[x]; else l[x] = C.iso(0);
   db.profile.likes = l; if (!persist()) return;
   refresh(); const b = $(`.post .like[data-x="${CSS.escape(x)}"]`, topL() ? topL().el : $('#root')); if (b && l[x] && !reducedMotion()) b.firstElementChild.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.35)', offset: .45 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
 };
-/* Photo ajoutée à une séance déjà enregistrée, depuis le fil. */
-A_.sesPic = async (v, el) => {
-  const f = el.files[0], id = el.dataset.k; el.value = ''; if (!f) return;
-  let data; try { data = await compressImage(f); } catch (e) { return toast(t('Photo illisible.', 'Unreadable photo.')); }
+/* Photo ajoutée à une séance déjà enregistrée, depuis le fil ou juste après la séance. */
+A_.sesPic = id => pickPhoto(async f => {
+  toast(t('Préparation de la photo…', 'Preparing the photo…'), 8000);
+  let data; try { data = await compressImage(f); } catch (e) { return badPhoto(); }
   const pic = 'pic-' + C.uid(); try { await Media.put(pic, data); } catch (e) { return toast(t('Stockage plein : photo non enregistrée.', 'Storage full: photo not saved.')); }
   const a = findItem(id); if (!a) return Media.del(pic).catch(() => {});
   a.pics = [...(a.pics || []), pic];
   if (!persist()) { a.pics.pop(); if (!a.pics.length) delete a.pics; Media.del(pic).catch(() => {}); return; }
-  refresh(); $$('.sheet').forEach(hydrateMedia); if (!topSheet()) toast(t('Photo ajoutée à la séance', 'Photo added to the workout'));
-};
+  refresh(); toast(t('Photo ajoutée à la séance', 'Photo added to the workout'));
+});
 /* Juste après une séance du jour : l’aperçu de la publication, et la photo en un geste. */
 function sharePrompt(id) {
-  openSheet({ render: () => {
+  openSheet({ calm: true, render: () => {
     const a = findItem(id); if (!a) return { title: '', body: '' };
-    const seen = partnerData() ? sharePrefs().workouts ? t('Visible par ', 'Visible to ') + esc(partnerName()) + (a.pics && !sharePrefs().photos ? t(', sans la photo : le partage de tes photos est coupé.', ', without the photo: photo sharing is off.') : '.') : t('Le partage de tes séances est coupé : visible par toi seulement.', 'Workout sharing is off: only you see it.') : t('Visible sur ton Accueil.', 'Visible on your Home.');
-    return { title: t('Séance enregistrée', 'Workout saved'), body: `<div class="post in-sheet">${postMedia({ who: 0, id, day: a.day, a, pics: a.pics || [] }).replace(/data-a="session"/g, 'tabindex="-1"')}</div><p class="note mt">${seen}</p>`,
-      footClass: a.pics ? 'stack' : '', foot: a.pics ? `<button class="btn primary" data-a="sheetX">${t('Terminé', 'Done')}</button>` : `<button class="btn" data-a="sheetX">${t('Sans photo', 'No photo')}</button>${picInput(id, 'btn primary', t('Ajouter une photo', 'Add a photo'))}` };
+    const P = sharePrefs(), seen = !partnerData() ? t('Visible sur ton Accueil', 'Visible on your Home') : !P.workouts ? t('Partage des séances coupé : visible par toi seulement.', 'Workout sharing is off: only you see it.') : a.pics && !P.photos ? t(`${esc(partnerName())} voit la séance, pas la photo : partage des photos coupé.`, `${esc(partnerName())} sees the workout, not the photo: photo sharing is off.`) : t('Visible par ', 'Visible to ') + esc(partnerName());
+    return { title: t('Séance enregistrée', 'Workout saved'), body: `<div class="compose">${postCard({ who: 0, id, day: a.day, a, pics: a.pics || [] }, true)}<p class="note">${seen}</p></div>`,
+      footClass: a.pics ? 'stack' : '', foot: a.pics ? `<button class="btn primary" data-a="sheetX">${t('Terminé', 'Done')}</button>` : `<button class="btn" data-a="sheetX">${t('Sans photo', 'No photo')}</button><button class="btn primary" data-a="sesPic" data-x="${esc(id)}">${ic('image', 20)}${t('Ajouter une photo', 'Add a photo')}</button>` };
   } });
 }
 
@@ -82,9 +81,9 @@ TABS.home = () => {
     ${homeNotice()}
     ${reducedMotion() ? `<div class="banner mt"><b>${t('Animations coupées', 'Animations are off')}</b><br>${t('Ton téléphone est réglé sur « Réduire les animations ». Tu peux les activer seulement pour FAABTRACK.', 'Your phone is set to Reduce Motion. You can turn animations on for FAABTRACK only.')}<button class="btn primary mt" data-a="motionOn">${t('Activer les animations', 'Turn on animations')}</button></div>` : ''}
     ${z ? pair : ''}
-    <div class="startrow mt"><button class="btn primary" data-a="${plan ? 'useRoutine' : 'liveStart'}" data-x="${plan ? esc(plan.id) : 0}">${ic('pulse', 20)}<span>${t('Démarrer la séance', 'Start workout')}${plan ? `<small>${sessionName(plan)}</small>` : ''}</span></button>${postBtn('')}</div>
+    <div class="startrow mt"><button class="btn primary" data-a="${plan ? 'useRoutine' : 'liveStart'}" data-x="${plan ? esc(plan.id) : 0}">${ic('pulse', 20)}<span>${t('Démarrer la séance', 'Start workout')}${plan ? `<small>${sessionName(plan)}</small>` : ''}</span></button>${postBtn('round')}</div>
     <h2 class="sec">${t('Le fil', 'Feed')}${moments().length ? `<button class="link blue" data-a="open" data-x="moments">${t('Photos', 'Photos')}</button>` : ''}</h2>
-    ${posts.length ? `<div class="posts">${posts.slice(0, FEED_HOME).map(postCard).join('')}</div>` : `<p class="note">${t('Chaque séance terminée apparaît ici, avec sa photo.', 'Every finished workout appears here, with its photo.')}</p>`}
+    ${posts.length ? `<div class="posts">${posts.slice(0, FEED_HOME).map(x => postCard(x)).join('')}</div>` : `<p class="note">${t('Chaque séance terminée apparaît ici, avec sa photo.', 'Every finished workout appears here, with its photo.')}</p>`}
     ${posts.length > FEED_HOME ? `<button class="btn mt" data-a="open" data-x="feed">${t('Voir tout le fil', 'See the whole feed')}</button>` : ''}
     ${z ? '' : pair}
     ${n ? hero(z ? t('Cette semaine, à vous deux', 'This week, the two of you') : t('Cette semaine', 'This week'), n, n > 1 ? t('séances', 'workouts') : t('séance', 'workout')) + weekBars(z ? [weekMinutes(db), weekMinutes(z)] : [weekMinutes(db)], t('Minutes d’entraînement par jour', 'Training minutes per day'), undefined, { a: 'day', keys: weekDays(ws) }) : ''}
@@ -98,7 +97,7 @@ A_.myProfile = () => A_.tab('profile');
 SCREENS.feed = p => {
   const who = partnerData() ? p.who || 0 : 0, l = feedPosts().filter(x => !who || x.who === who - 1), n = p.shown || 10;
   return navBar(backBtn(), t('Le fil', 'Feed'), '', true) + `<main class="page">${partnerData() ? `<div class="seg-wrap">${seg([[0, t('Tous', 'All')], [1, t('Moi', 'Me')], [2, esc(partnerName())]], who, 'feedWho')}</div>` : ''}
-    ${l.length ? `<div class="posts mt">${l.slice(0, n).map(postCard).join('')}</div>` : emptyState('image', t('Rien à afficher', 'Nothing to show'))}${l.length > n ? `<button class="btn mt" data-a="feedMore">${t('Afficher plus', 'Show more')}</button>` : ''}</main>`;
+    ${l.length ? `<div class="posts mt">${l.slice(0, n).map(x => postCard(x)).join('')}</div>` : emptyState('image', t('Rien à afficher', 'Nothing to show'))}${l.length > n ? `<button class="btn mt" data-a="feedMore">${t('Afficher plus', 'Show more')}</button>` : ''}</main>`;
 };
 A_.feedWho = x => { const L = topL(); L.p.who = +x; L.p.shown = 10; paint(L); };
 A_.feedMore = () => { const L = topL(); L.p.shown = (L.p.shown || 10) + 10; paint(L); };

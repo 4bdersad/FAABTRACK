@@ -78,25 +78,31 @@ function moments() {
 }
 const whoName = m => (m.who ? partnerName() : t('Moi', 'Me'));
 const wall = list => `<div class="wall">${list.map(m => `<button data-a="moment" data-x="${esc(m.pic)}" aria-label="${t('Agrandir la photo', 'Open photo')}"><span class="ph"><img alt="" data-media="${esc(m.pic)}"></span><span class="by"><b>${esc(whoName(m))}</b>${esc(m.text ? m.text + ' · ' : '')}${esc(C.shortDate(m.day))}</span></button>`).join('')}</div>`;
-const postBtn = cls => `<label class="btn ${cls}">${ic('image', 20)}<span>${t('Poster une photo', 'Post a photo')}</span><input class="sr" type="file" accept="image/*" data-in="postPic"></label>`;
-A_.postPic = async (v, el) => {
-  const f = el.files[0]; el.value = ''; if (!f) return;
-  let data; try { data = await compressImage(f); } catch (e) { return toast(t('Photo illisible.', 'Unreadable photo.')); }
-  openSheet({ data, render: () => ({ title: t('Poster une photo', 'Post a photo'), body: `<img class="preview" alt="" src="${data}">${field(t('Légende (facultative)', 'Caption (optional)'), '<input id="postText" class="inp" maxlength="140" autocomplete="off">')}<p class="note mt">${!DUO.view ? t('Ton binôme la verra dès que vos comptes seront reliés.', 'Your partner will see it once your accounts are linked.') : sharePrefs().photos ? t('Visible par ', 'Visible to ') + esc(partnerName()) + '.' : t('Le partage de tes photos est coupé : elle reste visible sur ton compte uniquement.', 'Photo sharing is off: only you will see it.')}</p>`, foot: `<button class="btn" data-a="sheetX">${t('Annuler', 'Cancel')}</button><button class="btn primary" data-a="postSend">${t('Poster', 'Post')}</button>` }) });
-};
+const postBtn = cls => `<button class="btn ${cls}" data-a="postPic" aria-label="${t('Poster une photo', 'Post a photo')}">${ic('image', 20)}<span>${t('Poster une photo', 'Post a photo')}</span></button>`;
+const badPhoto = () => toast(t('Cette photo ne s’ouvre pas. Essaie avec une autre.', 'This photo cannot be opened. Try another one.'), 4000);
+const seenBy = ok => (!DUO.view ? t('Ton binôme la verra dès que vos comptes seront reliés.', 'Your partner will see it once your accounts are linked.') : ok ? t('Visible par ', 'Visible to ') + esc(partnerName()) : t('Partage des photos coupé : visible par toi seulement.', 'Photo sharing is off: only you see it.'));
+/* Le panneau s’ouvre tout de suite ; la photo arrive dès qu’elle est réduite. L’aperçu est exactement la publication. */
+A_.postPic = () => pickPhoto(async f => {
+  const st = { data: '', text: '' };
+  const sh = openSheet({ st, calm: true, render: () => ({ title: t('Nouvelle photo', 'New photo'), body: `<div class="compose">${st.data ? postCard({ who: 0, day: C.iso(0), text: st.text, pics: [], src: st.data }) : `<div class="shot wait" role="status">${t('Préparation de la photo…', 'Preparing the photo…')}</div>`}<input id="postText" class="inp" data-in="postText" maxlength="140" autocomplete="off" enterkeyhint="done" placeholder="${t('Ajouter une légende', 'Add a caption')}" aria-label="${t('Légende', 'Caption')}"><p class="note">${seenBy(sharePrefs().photos)}</p></div>`, footClass: 'stack', foot: `<button class="btn primary" data-a="postSend" ${st.data ? '' : 'disabled'}>${t('Poster', 'Post')}</button>` }) });
+  try { st.data = await compressImage(f); } catch (e) { if (topSheet() === sh) closeSheet(false); return badPhoto(); }
+  if (sheets.includes(sh)) paintSheet(sh);
+});
+A_.postText = v => { const sh = topSheet(); if (!sh || !sh.spec.st) return; sh.spec.st.text = v.trim(); const n = $('.txt', sh.el); if (n) n.textContent = sh.spec.st.text; sh.key = sheetKey(sh.spec.render()); };
 A_.postSend = async () => {
-  const sh = topSheet(); if (!sh || !sh.spec.data || sh.sent) return; sh.sent = true;
-  const pic = 'pic-' + C.uid(), text = $('#postText').value.trim();
-  try { await Media.put(pic, sh.spec.data); } catch (e) { sh.sent = false; return toast(t('Stockage plein : photo non enregistrée.', 'Storage full: photo not saved.')); }
-  db.profile.posts = [...C.cleanPosts(db.profile.posts), { id: C.uid(), day: C.iso(0), pic, text }];
+  const sh = topSheet(), st = sh && sh.spec.st; if (!st || !st.data || sh.sent) return; sh.sent = true;
+  const pic = 'pic-' + C.uid();
+  try { await Media.put(pic, st.data); } catch (e) { sh.sent = false; return toast(t('Stockage plein : photo non enregistrée.', 'Storage full: photo not saved.')); }
+  db.profile.posts = [...C.cleanPosts(db.profile.posts), { id: C.uid(), day: C.iso(0), pic, text: st.text }];
   if (!persist()) { db.profile.posts.pop(); Media.del(pic).catch(() => {}); sh.sent = false; return; }
   if (topSheet() === sh) closeSheet(false); refresh(); toast(t('Photo postée', 'Photo posted'));
+  const top = !layers.length && S.tab === 'home' && $('.pane[data-tab=home] .posts'), pane = top && top.closest('.pane'); if (top) pane.scrollTo({ top: pane.scrollTop + top.getBoundingClientRect().top - 120, behavior: reducedMotion() ? 'auto' : 'smooth' });
 };
 A_.moment = x => push('moment', { pic: x });
 SCREENS.moment = p => {
   const m = moments().find(x => x.pic === p.pic); if (!m) return navBar(backBtn(), 'Photo') + `<main class="page">${emptyState('image', t('Cette photo n’est plus partagée', 'This photo is no longer shared'))}</main>`;
   return navBar(backBtn(), esc(whoName(m)), '', true) + `<main class="page"><div class="moment"><span class="ph"><img alt="" data-media="${esc(m.pic)}"></span></div>
-    ${m.text ? `<h1 class="big mt">${esc(m.text)}</h1>` : ''}<p class="lead">${esc(C.fmtDate(m.day))}</p>
+    ${m.text ? `<h1 class="big mt">${esc(m.text)}</h1>` : ''}<p class="lead">${esc(dayAgo(m.day))}</p>
     ${m.ses ? `<button class="btn mt" data-a="${m.who ? 'duoSession' : 'session'}" data-x="${esc(m.ses)}">${t('Voir la séance', 'View workout')}</button>` : ''}
     ${m.post && !m.who ? `<button class="btn danger mt" data-a="postDel" data-x="${esc(m.post)}">${t('Supprimer la photo', 'Delete photo')}</button>` : ''}</main>`;
 };

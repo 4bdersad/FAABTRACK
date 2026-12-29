@@ -85,7 +85,9 @@ with sync_playwright() as p:
     check('Le fil' in txt and 'Pecs fictifs' in txt and B.locator('#root .pair button').count() == 2, 'Accueil de Sam : les deux personnes et la séance d’Alex')
     ev(A, "closeAll()"); ev(A, "A_.tab('home')"); A.wait_for_timeout(900)
     jpg = base64.b64decode(ev(A, "(() => { const c = document.createElement('canvas'); c.width = c.height = 40; c.getContext('2d').fillRect(0, 0, 40, 40); return c.toDataURL('image/jpeg'); })()").split(',')[1])
-    A.locator('#root [data-in=postPic]').set_input_files({'name': 'x.jpg', 'mimeType': 'image/jpeg', 'buffer': jpg}); A.wait_for_timeout(700)
+    
+    with A.expect_file_chooser() as fc: A.locator('#root [data-a=postPic]').click()
+    fc.value.set_files({'name': 'x.jpg', 'mimeType': 'image/jpeg', 'buffer': jpg}); A.wait_for_timeout(700)
     A.locator('#postText').fill('Salle <b>fictive</b>'); A.locator('[data-a=postSend]').click(); A.wait_for_timeout(2600)
     pid = ev(A, 'db.profile.posts[0].pic')
     check((uidA, pid + '.jpg') in files and shared[uidA]['view']['posts'][0]['pic'] == pid, 'photo postée : envoyée puis partagée')

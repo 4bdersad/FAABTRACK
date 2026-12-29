@@ -31,7 +31,7 @@ A_.noticeOk = () => { flag('faabtrack-4-copie', '0'); refresh(); };
 
 /* ---------- Hors ligne et mise à jour ---------- */
 const UPD = { reg: null, ready: false };
-const quiet = () => !draft && !layers.length && !sheets.length && !AI.busy && !(document.activeElement && document.activeElement.matches('input, textarea'));
+const quiet = () => !draft && !picking() && !layers.length && !sheets.length && !AI.busy && !(document.activeElement && document.activeElement.matches('input, textarea'));
 /* Une nouvelle version s’installe en arrière-plan ; elle ne prend la place qu’à un moment où rien n’est en cours. */
 function applyUpdate(force) { const w = UPD.reg && UPD.reg.waiting; if (!w || !(force || quiet())) return; UPD.reload = true; w.postMessage('activer'); }
 async function startWorker() {

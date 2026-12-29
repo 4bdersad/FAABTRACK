@@ -22,6 +22,9 @@ with sync_playwright() as p:
     def home(q): q.evaluate("closeAll()"); q.wait_for_timeout(350); q.evaluate("A_.tab('home')"); q.wait_for_timeout(500)
     def shot(q, n):
         if SH: q.wait_for_timeout(500); q.screenshot(path=f'{SH}/{n}.png')
+    def pick(q, loc, ph):
+        with q.expect_file_chooser() as fc: loc.click()
+        fc.value.set_files(ph); q.wait_for_timeout(900)
     fits = lambda q: q.evaluate("(()=>{const r=topL()?topL().el:document.querySelector('.pane');return [...r.querySelectorAll('main *')].filter(e=>!e.closest('.reel,svg,.poster')&&e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className||e.tagName).slice(0,4)})()")
     def account(q, mail, other):
         q.evaluate("A_.cloud()"); q.wait_for_timeout(250); q.evaluate("A_.cloudMode('up')"); q.wait_for_timeout(150); L = layer(q)
@@ -41,24 +44,38 @@ with sync_playwright() as p:
     # Fil
     home(B); x = B.locator('#root').inner_text()
     check(B.locator('#root .post').count() == 3 and x.index('Footing du soir') < x.index('Jambes') < x.index('Dos'), 'fil : séances des deux personnes, la plus récente en haut')
-    check('Hier' in x and B.locator('#root .post .poster').count() == 3, 'sans photo : affiche dessinée'); check(fits(B) == [], 'rien ne dépasse ' + str(fits(B))); shot(B, 'fil-sans-photo'); SH and B.locator('#root .post').nth(1).scroll_into_view_if_needed(); SH and B.evaluate("document.querySelector('.pane').scrollTop+=420"); shot(B, 'fil-muscles'); SH and B.evaluate("document.querySelector('.pane').scrollTop=0")
+    check('Hier' in x and B.locator('#root .post .poster').count() == 3 and B.evaluate("[...document.querySelectorAll('#root .post')].every(e => e.offsetHeight < 200)"), 'sans photo : carte basse'); check(fits(B) == [], 'rien ne dépasse ' + str(fits(B))); shot(B, 'fil-sans-photo'); SH and B.locator('#root .post').nth(1).scroll_into_view_if_needed(); SH and B.evaluate("document.querySelector('.pane').scrollTop+=420"); shot(B, 'fil-muscles'); SH and B.evaluate("document.querySelector('.pane').scrollTop=0")
     # Séance du jour d'Alex, puis photo proposée
     home(A); A.evaluate("startDraft(0,false,null,true)"); A.wait_for_timeout(300)
     A.evaluate(SEED + "Object.assign(draft,mk(draft.id,0,0,'Push du matin',58,mu([[pec,62.5,8,4]])));dirty=true;repaint()})()"); layer(A).locator('[data-a=saveDraft]').first.click(); A.wait_for_timeout(900)
     check(A.locator('.sheet .post').count() == 1 and 'Visible par Sam' in A.locator('.sheet').inner_text(), 'séance terminée : aperçu de la publication et photo proposée')
-    A.locator('.sheet [data-in=sesPic]').set_input_files(photo); A.wait_for_timeout(900)
+    pick(A, A.locator('.sheet [data-a=sesPic]'), photo)
     check((A.locator('.sheet .shot img').get_attribute('src') or '').startswith('data:image') and 'Terminé' in A.locator('.sheet').inner_text(), 'photo visible dans l’aperçu'); shot(A, 'apres-seance')
     A.locator('.sheet footer [data-a=sheetX]').click(); A.wait_for_timeout(2600)
     B.evaluate('cloudSync()'); B.wait_for_timeout(1300); first = B.locator('#root .post').first
     check('Push du matin' in first.inner_text() and 'Aujourd’hui' in first.inner_text() and (first.locator('.shot img').get_attribute('src') or '').startswith('data:image'), 'chez Sam : la séance du jour avec sa photo, en premier'); shot(B, 'fil-photo')
-    check(first.locator('[data-in=sesPic]').count() == 0 and B.locator('#root .post [data-in=sesPic]').count() == 1, 'photo ajoutable sur ses propres séances seulement')
-    first.locator('[data-a=like]').click(); B.wait_for_timeout(2300); check('Bravo envoyé' in B.locator('#root .post').first.inner_text(), 'bravo envoyé')
-    A.evaluate('cloudSync()'); A.wait_for_timeout(900); home(A); check('Bravo de Sam' in A.locator('#root .post').first.inner_text(), 'Alex voit le bravo de Sam')
-    B.locator('#root .post').first.locator('[data-a=like]').click(); B.wait_for_timeout(2300); A.evaluate('cloudSync()'); A.wait_for_timeout(900); check('Bravo de Sam' not in A.locator('#root').inner_text(), 'bravo retiré')
-    B.locator('#root .post').first.locator('.shot button').click(); B.wait_for_timeout(700); check('Push du matin' in layer(B).inner_text() and layer(B).locator('[data-a=sessionMenu]').count() == 0, 'publication : ouvre la séance en lecture seule'); home(B)
+    check(first.locator('[data-a=sesPic]').count() == 0 and B.locator('#root .post [data-a=sesPic]').count() == 1 and first.evaluate('e => e.offsetHeight') <= 370, 'photo ajoutable sur ses propres séances seulement')
+    first.locator('[data-a=like]').click(); B.wait_for_timeout(2300); check(B.locator('#root .post').first.locator('.like.on').count() == 1, 'bravo envoyé')
+    A.evaluate('cloudSync()'); A.wait_for_timeout(900); home(A); check(A.locator('#root .post').first.locator('[aria-label="Bravo de Sam"]').count() == 1, 'Alex voit le bravo de Sam')
+    B.locator('#root .post').first.locator('[data-a=like]').click(); B.wait_for_timeout(2300); A.evaluate('cloudSync()'); A.wait_for_timeout(900); check(A.locator('#root [aria-label="Bravo de Sam"]').count() == 0, 'bravo retiré')
+    B.locator('#root .post').first.locator('.reel button').click(); B.wait_for_timeout(700); check('Push du matin' in layer(B).inner_text() and layer(B).locator('[data-a=sessionMenu]').count() == 0, 'publication : ouvre la séance en lecture seule'); home(B)
     A.evaluate("(()=>{const a=findItem(db.items[db.items.length-1].id);a.pics=[...a.pics,...a.pics.map(x=>x)];a.note='<b>Bonne</b> séance';refresh()})()"); A.wait_for_timeout(400)
     check('<b>Bonne</b>' in A.locator('#root .post').first.inner_text() and A.locator('#root .reel.many button').count() == 2, 'plusieurs photos et note affichées sans interpréter le texte')
     A.evaluate("(()=>{const a=db.items[db.items.length-1];a.pics.pop();a.note=''})()")
+
+    # Photo postée à part : ce qui arrivait au retour de l'appareil photo (synchronisation, mise à jour, clavier)
+    home(A)
+    with A.expect_file_chooser() as fc: A.locator('#root [data-a=postPic]').click()
+    A.evaluate("document.querySelector('.pane').innerHTML='';document.querySelector('.pane').html='';refresh()"); check(A.evaluate('!quiet()'), 'pas de rechargement automatique pendant le choix d’une photo')
+    fc.value.set_files(photo); A.wait_for_timeout(900); check(A.locator('.sheet .shot img').count() == 1, 'page redessinée pendant le choix : la photo arrive quand même')
+    check(A.evaluate("document.activeElement.id") != 'postText', 'le clavier ne s’ouvre pas tout seul')
+    A.locator('#postText').fill('Après <i>l’effort</i>'); A.evaluate("DUO.view={...DUO.view,name:'Samy'};refresh()"); check(A.locator('#postText').input_value() == 'Après <i>l’effort</i>' and 'Samy' in A.locator('.sheet').inner_text() and A.locator('.sheet .shot img').count() == 1 and A.locator('.sheet .txt').inner_text() == 'Après <i>l’effort</i>', 'synchronisation pendant la saisie : légende et photo gardées')
+    A.evaluate("document.documentElement.style.setProperty('--kb','336px');document.documentElement.style.setProperty('--vvh','424px')"); A.wait_for_timeout(200)
+    check(A.evaluate("(()=>{const s=document.querySelector('.sheet').getBoundingClientRect(),i=document.querySelector('#postText').getBoundingClientRect(),f=document.querySelector('.sheet footer').getBoundingClientRect();return s.top>=0&&s.bottom<=innerHeight-336+1&&i.bottom<=f.top})()"), 'clavier ouvert : photo, légende et bouton restent visibles'); shot(A, 'clavier'); A.evaluate('fitSheets()')
+    A.locator('.sheet [data-a=postSend]').click(); A.wait_for_timeout(2600); check(A.locator('#root .post').first.locator('.txt').inner_text() == 'Après <i>l’effort</i>' and A.evaluate('db.profile.posts.length') == 1, 'photo postée une fois, en premier dans le fil'); shot(A, 'postee')
+    with A.expect_file_chooser() as fc: A.evaluate('A_.postPic()')
+    fc.value.set_files({'name': 'x.jpg', 'mimeType': 'image/jpeg', 'buffer': b'pas une image'}); A.wait_for_timeout(600); check(A.locator('.sheet').count() == 0 and 'ne s’ouvre pas' in A.locator('.toast').inner_text(), 'fichier illisible : message clair')
+    A.evaluate("A_.moment(db.profile.posts[0].pic)"); A.wait_for_timeout(500); layer(A).locator('[data-a=postDel]').click(); A.wait_for_timeout(300); A.locator('.sheet [data-a=answer][data-x="1"]').click(); A.wait_for_timeout(700)
 
     # Routines
     B.evaluate("A_.tab('workouts')"); B.wait_for_timeout(700); check('Routines de Alex' in B.locator('#root').inner_text(), 'onglet Séances : accès aux routines d’Alex')

@@ -196,14 +196,20 @@ function openSheet(spec) {
   const sh = { spec, el, scrim, ret: document.activeElement };
   scrim.addEventListener('click', () => closeSheet(true));
   sheets.push(sh); paintSheet(sh); inertness();
-  setTimeout(() => { const f = el.querySelector('[autofocus]') || el.querySelector('.body button, .body input, footer button, .menu button'); f && f.focus({ preventScroll: true }); }, 40);
+  setTimeout(() => { const f = spec.calm ? el : el.querySelector('[autofocus]') || el.querySelector('.body button, .body input, footer button, .menu button'); if (spec.calm) el.tabIndex = -1; f && f.focus({ preventScroll: true }); }, 40);
   return sh;
 }
+/* Un panneau inchangé n’est pas redessiné, et ce qui est tapé (champs avec un id) survit à une synchronisation. */
+const sheetKey = r => JSON.stringify([r.title, r.body, r.foot, r.footClass]);
 function paintSheet(sh) {
-  const r = sh.spec.render(), body = sh.el.querySelector('.body'), keep = body ? body.scrollTop : 0;
+  const r = sh.spec.render(), key = sheetKey(r); if (sh.key === key) return hydrateMedia(sh.el); sh.key = key;
+  const typed = $$('input[id]:not([type=file]):not([type=checkbox]), textarea[id]', sh.el).map(e => [e.id, e.value]), act = sh.el.contains(document.activeElement) ? document.activeElement.id : '';
+  const body = sh.el.querySelector('.body'), keep = body ? body.scrollTop : 0;
   sh.el.setAttribute('aria-label', r.title || '');
   sh.el.innerHTML = `<div class="grab" aria-hidden="true"></div>${r.title ? `<header>${r.title}<button class="x" data-a="sheetX" aria-label="${t('Fermer', 'Close')}">${ic('close', 20)}</button></header>` : ''}<div class="body">${r.body || ''}</div>${r.foot ? `<footer class="${r.footClass || ''}">${r.foot}</footer>` : ''}`;
   const nb = sh.el.querySelector('.body'); if (nb) nb.scrollTop = keep;
+  typed.forEach(([id, v]) => { const e = document.getElementById(id); if (e) e.value = v; }); if (act && document.getElementById(act)) document.getElementById(act).focus({ preventScroll: true });
+  hydrateMedia(sh.el);
 }
 function closeSheet(cancelled) {
   const sh = sheets.pop(); if (!sh) return;
@@ -212,6 +218,25 @@ function closeSheet(cancelled) {
   inertness();
   if (cancelled && sh.spec.cancel) sh.spec.cancel();
   if (sh.ret && sh.ret.isConnected) sh.ret.focus({ preventScroll: true });
+}
+/* Clavier de l’iPhone : la page ne rétrécit pas, seule la partie visible change. Les panneaux restent au-dessus du clavier. */
+function fitSheets() {
+  const v = window.visualViewport; if (!v || v.scale > 1.01) return; const st = document.documentElement.style;
+  st.setProperty('--kb', Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) + 'px'); st.setProperty('--vvh', Math.round(v.height) + 'px');
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitSheets); visualViewport.addEventListener('scroll', fitSheets); addEventListener('resize', fitSheets); fitSheets(); }
+/* Choix d’une photo. Le champ vit hors des écrans : une synchronisation au retour de l’appareil photo peut redessiner la page
+   sans perdre la photo. PICK.at bloque aussi le rechargement automatique pendant ce temps. */
+const PICK = { at: 0, el: null, done: null };
+const picking = () => Date.now() - PICK.at < 600000;
+document.addEventListener('click', e => { if (e.target.matches && e.target.matches('input[type=file]')) PICK.at = Date.now(); }, true);
+for (const k of ['change', 'cancel']) document.addEventListener(k, e => { if (e.target.matches && e.target.matches('input[type=file]')) PICK.at = 0; }, true);
+function pickPhoto(done) {
+  if (!PICK.el) {
+    const n = PICK.el = document.createElement('input'); n.type = 'file'; n.accept = 'image/*'; n.id = 'photoPick'; n.tabIndex = -1; n.setAttribute('aria-hidden', 'true');
+    n.addEventListener('change', () => { const f = n.files[0], fn = PICK.done; PICK.done = null; if (f && fn) fn(f); n.value = ''; }); document.body.append(n);
+  }
+  PICK.done = done; PICK.el.click();
 }
 const topSheet = () => sheets[sheets.length - 1];
 /* Confirmation : renvoie l’indice du bouton choisi, ou -1. */
