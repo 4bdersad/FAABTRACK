@@ -81,20 +81,21 @@ A_.pad = (x, el) => {
   const [step, max] = min ? [5, 600] : ONE[last] || [f.includes('.per.') || last === 'kg' ? 2.5 : 1, 9999];
   PAD = { cur: 0, fresh: true, one: f, title: esc(name), f: [{ name: '', v: el.value, step, max, int: el.dataset.t === 'int' }] }; padOpen();
 };
-function padSet(j, k, cur = 0) {
+function padSet(j, k, cur = 0, here) {
   const b = draft.blocks[j], x = b && b.sets[k]; if (!x) return;
+  if (x.per && x.per.length) { if (here) padClose(); S.open = { [j + '.' + k]: true }; return paint(topL()); }
   const n = b.sets.slice(0, k + 1).filter(y => y.kind !== 1).length;
   PAD = { j, k, cur, fresh: true, title: `${exName(b.i)}<small>${x.kind === 1 ? t('Échauffement', 'Warm-up') : t('Série ', 'Set ') + n}</small>`, f: [{ name: 'kg', v: padText(x.kg), step: kgStep(b.i), max: 999 }, { name: t('répétitions', 'reps'), v: padText(x.reps), step: 1, max: 200, int: true }] };
-  padOpen();
+  if (here) { paintSheet(topSheet()); padDraw(); const on = topSheet().el.querySelector('.pad-sets .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); } else padOpen();
 }
 function padOpen() {
-  const P = PAD, done = () => { PAD = null; if (draft && topL() && topL().type === 'editor') repaint(); };
+  const done = () => { PAD = null; if (draft && topL() && topL().type === 'editor') repaint(); };
   openSheet({
     calm: true, pad: true, cancel: done, done, render: () => {
-      const two = P.f.length > 1, x = two && draft.blocks[P.j].sets[P.k], prev = two && !isPlan && C.previousFor(db, draft.blocks[P.j].i, draft), ps = prev && prev.block.sets[Math.min(P.k, prev.block.sets.length - 1)], todo = x && x.todo && !isPlan, more = two && P.k + 1 < draft.blocks[P.j].sets.length;
+      const P = PAD, two = P.f.length > 1, x = two && draft.blocks[P.j].sets[P.k], prev = two && !isPlan && C.previousFor(db, draft.blocks[P.j].i, draft), ps = prev && prev.block.sets[Math.min(P.k, prev.block.sets.length - 1)], todo = x && x.todo && !isPlan, more = two && P.k + 1 < draft.blocks[P.j].sets.length;
       const box = (f, q) => `<div class="pad-f" data-q="${q}"><button class="pad-v" data-a="padSel" data-x="${q}" aria-label="${f.name}"><b></b>${f.name ? `<small>${f.name}</small>` : ''}</button><div><button data-a="padStep" data-x="${q}.-1" aria-label="${t('Moins', 'Minus')} ${C.num(f.step)} ${f.name}">−</button><button data-a="padStep" data-x="${q}.1" aria-label="${t('Plus', 'Plus')} ${C.num(f.step)} ${f.name}">+</button></div></div>`;
       return {
-        title: P.title, body: `${ps && !C.isWalkSet(ps) ? `<button class="pad-prev" data-a="padPrev">${ic('clock', 16)}${t('Dernière fois', 'Last time')} <b>${esc(shortSet(ps))}</b></button>` : ''}<div class="pad-fs${two ? ' two' : ''}">${P.f.map(box).join('')}</div>
+        title: P.title, body: `${two ? `${padTabs()}<div class="pad-top">${ps && !C.isWalkSet(ps) ? `<button class="pad-prev" data-a="padPrev">${ic('clock', 16)}${t('Dernière fois', 'Last time')} <b>${esc(shortSet(ps))}</b></button>` : '<span></span>'}<button class="pad-opt" data-a="padMore">${ic('more', 20)}${t('Options', 'Options')}</button></div>` : ''}<div class="pad-fs${two ? ' two' : ''}">${P.f.map(box).join('')}</div>
           <div class="pad-keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '<'].map(c => `<button data-a="padKey" data-x="${c === '<' ? 'del' : c}"${c === ',' ? ' class="pad-dot"' : ''} aria-label="${c === '<' ? t('Effacer', 'Delete') : c === ',' ? t('Virgule', 'Decimal point') : c}">${c === '<' ? ic('back', 24) : c === ',' && C.L.en ? '.' : c}</button>`).join('')}</div>`,
         footClass: !todo && more ? '' : 'stack', foot: todo ? `<button class="btn primary" data-a="padOk">${ic('check', 22)}${t('Valider la série', 'Confirm set')}</button>` : `${more ? `<button class="btn" data-a="padNext">${t('Série suivante', 'Next set')}</button>` : ''}<button class="btn primary" data-a="padDone">${t('Terminé', 'Done')}</button>`
       };
@@ -107,6 +108,26 @@ function padDraw() {
   PAD.f.forEach((f, q) => { const e = sh.el.querySelector(`.pad-f[data-q="${q}"]`); e.classList.toggle('on', q === PAD.cur); e.classList.toggle('fresh', q === PAD.cur && PAD.fresh); const b = e.querySelector('b'); b.textContent = f.v === '' ? '—' : f.v; b.classList.toggle('long', f.v.length > 4); });
   sh.el.querySelector('.pad-dot').disabled = !!PAD.f[PAD.cur].int;
 }
+/* Toutes les séries de l’exercice en haut du pavé : on passe de l’une à l’autre, ou on en ajoute une, sans le fermer. */
+function padTabs() {
+  let warm = 0; const { j, k } = PAD;
+  return `<div class="pad-sets" role="group" aria-label="${t('Séries', 'Sets')}">${draft.blocks[j].sets.map((x, q) => { if (x.kind === 1) warm++; const m = x.kind === 1 ? (C.L.en ? C.SET_MARK_EN : C.SET_MARK)[1] : q + 1 - warm; return `<button data-a="padTab" data-x="${q}" class="${q === k ? 'on' : ''}" aria-pressed="${q === k}" aria-label="${t('Série', 'Set')} ${q + 1}">${m}${!x.todo && !isPlan ? ic('check', 14) : ''}</button>`; }).join('')}<button data-a="padAdd" aria-label="${t('Ajouter une série', 'Add set')}">${ic('plus', 20)}</button></div>`;
+}
+A_.padTab = q => padSet(PAD.j, +q, 0, true);
+A_.padAdd = () => { const { j } = PAD; A_.addSet(String(j)); padSet(j, draft.blocks[j].sets.length - 1, 0, true); };
+/* Séries suivantes du même genre : celles qui restent à valider, sinon toutes. */
+const padRest = (j, k) => { const l = draft.blocks[j].sets, w = l[k].kind === 1, n = l.slice(k + 1).filter(x => (x.kind === 1) === w), todo = n.filter(x => x.todo); return todo.length ? todo : n; };
+A_.padMore = () => {
+  const { j, k } = PAD, l = draft.blocks[j].sets, x = l[k], rest = padRest(j, k), again = () => { if (PAD && PAD.j === j && l[PAD.k]) padSet(j, PAD.k, PAD.cur, true); else if (!PAD) repaint(); };
+  menu(PAD.title.replace(/<small>/, ' · ').replace('</small>', ''), [
+    ...(rest.length ? [[t(`Copier sur ${rest.length > 1 ? `les ${rest.length} séries suivantes` : 'la série suivante'}`, `Copy to the next ${rest.length > 1 ? rest.length + ' sets' : 'set'}`), 'copy', () => {
+      const was = rest.map(y => [y.kg, y.reps, y.per]); rest.forEach(y => { y.kg = x.kg; y.reps = x.reps; y.per = []; }); dirty = true; again();
+      undoToast(t('Séries suivantes remplies', 'Next sets filled'), () => { rest.forEach((y, q) => { [y.kg, y.reps, y.per] = was[q]; }); dirty = true; again(); });
+    }]] : []),
+    [x.kind === 1 ? t('En faire une série de travail', 'Make it a working set') : t('En faire un échauffement', 'Make it a warm-up'), 'pulse', () => { x.kind = x.kind === 1 ? 0 : 1; dirty = true; again(); }],
+    ...(x.todo || isPlan ? [] : [[t('Remettre à valider', 'Mark as not done'), 'back', () => { x.todo = true; dirty = true; again(); }]]),
+    [t('Supprimer la série', 'Delete set'), 'trash', () => { if (l.length > 1) { const to = Math.min(k, l.length - 2); PAD.k = to; delSetUndo(j, k); padSet(j, to, 0, true); } else { padClose(); delSetUndo(j, k); } }, 'danger']]);
+};
 /* Chaque touche est enregistrée tout de suite : fermer le pavé ne perd rien. */
 function padWrite() {
   const P = PAD, q = P.cur, f = P.f[q]; dirty = true;
@@ -135,7 +156,7 @@ A_.padPrev = () => {
 };
 const padClose = () => { const sh = topSheet(); closeSheet(false); sh.spec.done(); };
 A_.padDone = padClose;
-A_.padNext = () => { const { j, k } = PAD; padClose(); padSet(j, k + 1); };
+A_.padNext = () => padSet(PAD.j, PAD.k + 1, 0, true);
 A_.padOk = () => {
   const { j, k } = PAD, x = draft.blocks[j].sets[k];
   if (!+x.reps && !+x.sec) { PAD.cur = 1; PAD.fresh = true; padDraw(); return toast(t('Indique le nombre de répétitions.', 'Enter the number of reps.')); }
@@ -164,11 +185,24 @@ function recordFlash(r) {
   el.addEventListener('click', () => el.remove()); document.body.append(el); setTimeout(() => el.remove(), 6000);
   try { navigator.vibrate && navigator.vibrate([40, 60, 40, 60, 120]); } catch (e) { }
 }
-const okSetNoRecord = A_.okSet;
+const okSetNoRecord = A_.okSet; let okAt = 0;
 A_.okSet = x => {
-  const s = setOf(x), was = !!(s && s.todo), i = draft.blocks[parseKey(x)[0]].i; okSetNoRecord(x);
+  const s = setOf(x), was = !!(s && s.todo), i = draft.blocks[parseKey(x)[0]].i;
+  /* Toucher ✓ une deuxième fois remet la série à valider (pas lors d’un double appui). */
+  if (s && !was && !isPlan) { if (Date.now() - okAt > 700) { s.todo = true; repaint(); } return; }
+  okAt = Date.now(); okSetNoRecord(x);
   if (was && !s.todo && !isPlan) { const r = C.setRecord(db, draft, i, s); if (r) recordFlash(r); }
 };
+
+/* Pendant une séance, seul ✓ valide une série : la dupliquer ou changer son type ne la compte pas comme faite. */
+for (const k of ['setKind', 'usePrev', 'perRep', 'dupSet']) {
+  const f = A_[k]; A_[k] = async x => {
+    const [j, q] = parseKey(x), l = draft.blocks[j].sets, s = l[q], was = s.todo, n = l.length; await f(x);
+    if (!draft || !draft._live) return;
+    if (k === 'dupSet') { if (l.length > n) l[q + 1].todo = true; } else if (was) s.todo = true; else return;
+    paint(topL());
+  };
+}
 
 /* ================= Programme de la semaine ================= */
 const DAYS = () => C.t(['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
@@ -204,7 +238,7 @@ const dayList = d => ((db.profile.week || {})[d] || []).slice();
 const programPut = (d, e) => programSave(d, [...dayList(d), { id: C.uid(), ...e }]);
 A_.programAdd = d => {
   d = +d; const kinds = s => () => menu(C.SPORTS()[s], [[t('Sans précision', 'Any type'), sportIcon(s), () => programPut(d, { s })], ...C.KINDS(s).map((k, j) => [k, sportIcon(s), () => programPut(d, { s, k: j })])]);
-  menu(DAYS()[d], [...db.plans.map(a => [sessionName(a), sportIcon(a.s), () => programPut(d, { p: a.id })]), [t('Musculation libre', 'Free strength workout'), 'workout', () => programPut(d, { s: 0 })], [C.SPORTS()[1], 'run', kinds(1)], [C.SPORTS()[2], 'swim', kinds(2)]]);
+  menu(DAYS()[d], [...db.plans.map(a => [sessionName(a), sportIcon(a.s), () => programPut(d, { p: a.id })]), [t('Créer une routine pour ce jour', 'Create a routine for this day'), 'plus', () => { A_.newRoutine('0'); if (draft && isPlan) draft._day = d; }], [t('Musculation libre', 'Free strength workout'), 'workout', () => programPut(d, { s: 0 })], [C.SPORTS()[1], 'run', kinds(1)], [C.SPORTS()[2], 'swim', kinds(2)]]);
 };
 /* Un jour sur deux tant que c’est possible : 3 routines donnent lundi, mercredi, vendredi. */
 A_.programFill = () => {
@@ -227,3 +261,29 @@ A_.programItem = id => {
     ...(x.state === 'late' ? [[t('Ne pas la faire cette semaine', 'Skip it this week'), 'close', () => { const W = db.profile.week; db.profile.week = { ...W, skip: [...(W.skip || []).filter(k => k.startsWith(ws)), ws + '/' + id] }; if (persist()) refresh(); }]] : []),
     [t('Changer de jour', 'Change day'), 'calendar', move], [t('Retirer du programme', 'Remove from schedule'), 'trash', () => programSave(x.d, drop()), 'danger']]);
 };
+
+/* Routine créée depuis un jour du programme : une fois enregistrée, elle s’ajoute à ce jour. */
+const saveDraftNoDay = saveDraft;
+saveDraft = async function () {
+  const a = draft, d = a ? a._day : null; if (a) delete a._day;
+  await saveDraftNoDay.apply(this, arguments); if (d == null) return;
+  if (draft === a) a._day = d; else if (findPlan(a.id)) programPut(d, { p: a.id });
+};
+A_.saveDraft = () => saveDraft();
+
+/* ---------- Demande du programme : sur l’Accueil, quand rien n’est en cours. Deux fois au plus, à trois jours d’écart. ---------- */
+const ASKKEY = 'faabtrack-4-programme', ASK_GAP = 3 * 864e5;
+function programAskDue() {
+  if (navigator.webdriver && !window.FAAB_ASK || programSet()) return false;
+  const [n, at] = (flagOf(ASKKEY) || '0:0').split(':').map(Number); if (n >= 2 || n && Date.now() - at < ASK_GAP) return false;
+  return S.tab === 'home' && document.visibilityState === 'visible' && quiet() && !keptDraft() && !$('.intro') && !$('.toast') && !(me() && (CLOUD.busy || CLOUD.state === 'off'));
+}
+function programAsk() {
+  const n = +(flagOf(ASKKEY) || '0').split(':')[0]; try { localStorage.setItem(ASKKEY, n + 1 + ':' + Date.now()); } catch (e) { return; }
+  openSheet({ calm: true, render: () => ({
+    title: t('Ton programme de la semaine', 'Your weekly schedule'),
+    body: `<p class="lead">${t('Quelles séances fais-tu, et quels jours ?', 'Which workouts do you do, and on which days?')}</p><p class="note mt">${t('Entre ton programme une seule fois. Il se répète chaque semaine et l’Accueil te dit quoi faire chaque jour. Tu peux le changer quand tu veux.', 'Enter your schedule once. It repeats every week and Home tells you what to do each day. You can change it any time.')}</p>`,
+    foot: `<button class="btn" data-a="sheetX">${t('Plus tard', 'Later')}</button><button class="btn primary" data-a="programEnter">${t('Entrer mon programme', 'Enter my schedule')}</button>` }) });
+}
+A_.programEnter = () => { closeSheet(false); push('program'); };
+setInterval(() => { if (programAskDue()) programAsk(); }, 2000);

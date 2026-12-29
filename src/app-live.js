@@ -27,7 +27,7 @@ SCREENS.editor = (p, L) => {
   if (draft._live) html = html.replace(/<p class="note" style="margin-top:8px">Saisie après la séance\.[^<]*<\/p>|<p class="note" style="margin-top:8px">Logged after training\.[^<]*<\/p>/, '');
   if (draft.s === 0 && draft.blocks.length > 1) html = html.replace(`<button class="btn mt" data-a="openPicker">`, `<button class="btn mt ghost" data-a="reorder">${ic('list', 18)}${t('Réorganiser les exercices', 'Reorder exercises')}</button><button class="btn mt" data-a="openPicker">`);
   if (draft.s === 0) html = html.replace(/(<div class="block-head"><button data-a="exInfo" data-x="(\d+)"[\s\S]*?<\/div>)\s*<p class="prevline">/g, (m, head, i) => `${head}<button class="restchip" data-a="restMenu" data-x="${i}">${ic('pulse', 14)}${t('Repos', 'Rest')} ${restFor(+i) ? mmss(restFor(+i)) : t('désactivé', 'off')}</button><p class="prevline">`);
-  if (draft.s === 0 && draft.blocks.some(b => b.sets.length)) html = html.replace(`<button class="btn mt" data-a="openPicker">`, `<p class="note swipe-hint">${t('Glisse une série vers la gauche pour la supprimer.', 'Swipe a set left to delete it.')}</p><button class="btn mt" data-a="openPicker">`);
+  if (draft.s === 0 && draft.blocks.some(b => b.sets.length)) html = html.replace(`<button class="btn mt" data-a="openPicker">`, `<p class="note swipe-hint">${t('Glisse une série vers la gauche pour la supprimer. Touche ✓ une deuxième fois pour la corriger.', 'Swipe a set left to delete it. Tap ✓ again to correct it.')}</p><button class="btn mt" data-a="openPicker">`);
   return html;
 };
 /* Les nouvelles séries d’une séance en direct sont à cocher : cocher lance le repos. */

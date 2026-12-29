@@ -51,7 +51,7 @@ La version précédente (`v3/`) partage le même domaine, donc le même stockage
 | `node --test tests/*.test.js` | Calculs, import Hevy, fusion, indicateurs |
 | `tests/e2e.py`, `hevy.py`, `live.py`, `walk.py`, `weeks.py`, `nav.py`, `figures.py`, `intro.py` | Parcours, largeurs de 320 à 1360 px, français et anglais |
 | `tests/perf.py` | Bilan comparé à un calcul séparé, objectifs, corbeille |
-| `tests/train.py` | Séance gardée après fermeture, pavé, records, programme |
+| `tests/train.py` | Séance gardée après fermeture, pavé et saisie souple, records, programme et demande du programme |
 | `tests/sync.py`, `duo.py` | Deux appareils, course, comptes, partage, suppression (faux Supabase) |
 | `tests/feed.py` | Fil, photo après séance, bravo, routines du binôme et copie, journées |
 | `tests/upgrade.py` | Passage de la vraie version précédente à celle-ci : données, session, binôme, clé du sommeil, photos |
